@@ -1,2 +1,4 @@
 src/nilai.json
 src/error.log
+src/nilai_rusak*.json
+src/nilai.json.tmp
