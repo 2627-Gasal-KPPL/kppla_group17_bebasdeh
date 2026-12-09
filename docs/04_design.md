@@ -41,7 +41,7 @@ Pilih menu:
 
 ### 1.1 Tampilan Tabel
 
-Menu 2, 3, dan 4 menampilkan tabel mata kuliah dengan kolom No, Smt, Mata Kuliah, SKS, dan Nilai. Baris diurutkan berdasarkan semester, kemudian mengikuti urutan pencatatan data pada semester yang sama. Di bawah tabel ditampilkan baris total, misalnya "Total: 5 matkul, 17 SKS".
+Menu 2, 3, dan 4 menampilkan tabel mata kuliah dengan kolom No, Smt, Mata Kuliah, SKS, dan Nilai. Baris diurutkan berdasarkan semester dari terkecil ke terbesar, kemudian ID dari terkecil ke terbesar dalam semester yang sama. Di bawah tabel ditampilkan baris total, misalnya "Total: 5 matkul, 17 SKS".
 
 ```text
 No  Smt  Mata Kuliah          SKS  Nilai
@@ -53,13 +53,13 @@ No  Smt  Mata Kuliah          SKS  Nilai
 Total: 5 matkul, 17 SKS
 ```
 
-Kolom No merupakan **nomor urut dinamis** berdasarkan posisi mata kuliah pada tabel, bukan ID permanen. Nomor dimulai dari 1 dan diberikan secara berurutan setiap kali tabel ditampilkan.
+Kolom No merupakan nomor urut pada tabel, bukan ID yang disimpan dalam nilai.json. Nomor dimulai dari 1 dan diberikan secara berurutan setiap kali tabel ditampilkan. ID internal setiap mata kuliah tetap digunakan untuk mengidentifikasi data.
 
 Jika ada mata kuliah yang dihapus, nomor mata kuliah setelahnya otomatis menyesuaikan. Contohnya, jika mata kuliah nomor 4 dihapus, mata kuliah yang sebelumnya bernomor 5 akan menjadi nomor 4.
 
 Nomor urut juga diperbarui apabila penambahan atau perubahan semester menyebabkan posisi mata kuliah pada tabel berubah.
 
-Nomor yang ditampilkan digunakan sebagai acuan untuk memilih mata kuliah pada menu ubah dan hapus. Aturan penyimpanan data dijelaskan pada bagian 5.
+Nomor yang ditampilkan digunakan sebagai acuan untuk memilih mata kuliah pada menu ubah dan hapus. Aturan penyimpanan data dijelaskan pada bagian Format Data.
 
 ## 2. Perilaku Input
 
@@ -133,7 +133,7 @@ $$
 IP = \frac{\sum (SKS_i \times bobot_i)}{\sum SKS_i}
 $$
 
-Hasil ditampilkan dengan 2 angka di belakang koma (NF4). Perhitungan internal menggunakan nilai sebelum pembulatan tampilan agar hasil akhir tetap akurat.
+Hasil perhitungan ditampilkan dengan 2 angka di belakang koma menggunakan pembulatan biasa. Perhitungan internal tetap menggunakan nilai sebelum pembulatan agar hasil perhitungan berikutnya tidak terpengaruh oleh pembulatan tampilan.
 
 Jika tidak ada mata kuliah yang dihitung, perhitungan tidak dilakukan agar tidak terjadi pembagian dengan nol, dan aplikasi menampilkan pesan sesuai use case.
 
@@ -221,11 +221,15 @@ Penanganan error dibagi menjadi dua lapis. Error yang sudah diduga ditangani di 
 | Data kosong          | IPK tanpa data                           | Pesan, perhitungan tidak dilakukan                                  |
 | File data bermasalah | `nilai.json` rusak atau bukan teks UTF-8 | Peringatan, mulai dengan data kosong (bagian 4.2)                   |
 | Batal                | Enter kosong saat ditanya                | Kembali ke menu atau menggunakan nilai bawaan sesuai ketentuan      |
-| Keluar               | Menu `0` atau Ctrl+C                     | "Keluar. Data sudah tersimpan.", lalu aplikasi berhenti dengan rapi |
+| Keluar               | Menu `0`, Ctrl+C, atau Ctrl+D                     | "Keluar. Data sudah tersimpan.", lalu aplikasi berhenti dengan rapi |
 
 Untuk mendukung NF2, setiap perubahan data yang berhasil harus disimpan sebelum aplikasi menampilkan pesan keberhasilan.
 
 Penyimpanan menggunakan file sementara pada direktori yang sama dengan `nilai.json`. Setelah penulisan data ke file sementara berhasil diselesaikan, file tersebut menggantikan `nilai.json` menggunakan `os.replace()` dari standard library Python.
+
+Jika penyimpanan gagal, aplikasi menampilkan "Gagal menyimpan ke nilai.json. Perubahan tidak disimpan." Perubahan tidak boleh dilaporkan sebagai berhasil dan data terakhir yang berhasil disimpan harus tetap dipertahankan.
+
+Jika pencadangan file nilai.json yang rusak gagal, aplikasi menampilkan "Gagal mencadangkan nilai.json yang rusak. Perubahan tidak disimpan." File lama tidak boleh ditimpa.
 
 Dengan mekanisme ini, jika proses penulisan file sementara gagal atau terhenti sebelum penggantian selesai, file `nilai.json` sebelumnya tetap tersedia dan tidak tertimpa oleh file yang belum selesai ditulis.
 
@@ -244,6 +248,8 @@ Agar isi file lama tidak hilang, sebelum penyimpanan pertama setelah kondisi ini
 Jika `nilai_rusak.json` sudah ada, file lama tidak langsung ditimpa. Aplikasi menggunakan nama cadangan dengan tambahan waktu kejadian agar salinan sebelumnya tetap tersedia.
 
 Setelah file lama berhasil dicadangkan, data baru disimpan ke `nilai.json` seperti biasa. Jika proses pencadangan gagal, aplikasi tidak boleh langsung menimpa file lama yang rusak.
+
+Jika file JSON dapat dibaca, tetapi terdapat beberapa data mata kuliah yang tidak valid, aplikasi melewati data yang rusak dan tetap memuat data yang valid. Contohnya adalah data tanpa ID, ID duplikat, atau SKS di luar rentang yang ditentukan. Aplikasi menampilkan peringatan sesuai jumlah data yang dilewati, misalnya "Peringatan: 2 data rusak di nilai.json dilewati
 
 ### 4.3 Error Tak Terduga
 
@@ -289,7 +295,7 @@ Fitur selesai, dibatalkan (Enter kosong), pesan salah, dan error tak terduga sem
 
 *Alur aplikasi · loop menu dan jalur error*
 
-App hanya berhenti lewat pilihan `0` atau Ctrl+C. Di dalam setiap fitur polanya sama: cek data, tanya isian, cek aturan, proses dan simpan, lalu tampilkan hasil; langkah yang tidak dibutuhkan dilewati.
+Semua jalur kembali ke menu utama, kecuali ketika pengguna memilih menu 0, menekan Ctrl+C, atau menekan Ctrl+D. Di dalam setiap fitur, pola umumnya adalah memeriksa data, meminta isian, memvalidasi aturan, memproses dan menyimpan data jika diperlukan, kemudian menampilkan hasil.
 
 ## Struktur Kode (`src/ipkalc.py`)
 
@@ -310,7 +316,7 @@ App hanya berhenti lewat pilihan `0` atau Ctrl+C. Di dalam setiap fitur polanya 
 | `menu_target`, `huruf_minimal` | Menghitung dan menampilkan IPS minimal | R6 |
 | `muat_data`, `simpan_data`, `matkul_valid` | Membaca dan menulis `nilai.json`, termasuk file yang hilang atau rusak | R7 |
 | `catat_error` | Membuat kode error dan menulis traceback ke `error.log` | NF1 |
-| `main` | Menampilkan menu, menjalankan pilihan, menangkap `Batal`, Ctrl+C, dan error tak terduga | NF1 |
+| `main` | 	Menampilkan menu, menjalankan pilihan, menangkap Batal, Ctrl+C, Ctrl+D, dan error tak terduga | NF1 |
 
 Kalau design berubah saat coding, file ini ikut diperbarui di commit yang sama.
 
@@ -325,27 +331,23 @@ Contoh isi `nilai.json` (ID 2 sudah dihapus):
   {
     "id": 1,
     "semester": 2,
-    "nama": "Kalkulus 1"
+    "nama": "Kalkulus 1",
+    "sks": 3,
+    "nilai": "A"
   },
   {
     "id": 3,
     "semester": 1,
-    "nama": "Fisika 1"
+    "nama": "Fisika 1",
+    "sks": 3,
+    "nilai": "B"
   },
   {
     "id": 4,
     "semester": 2,
-    "nama": "Struktur Data"
-  },
-  {
-    "id": 5,
-    "semester": 2,
-    "nama": "Aljabar Linear"
-  },
-  {
-    "id": 6,
-    "semester": 1,
-    "nama": "Kimia Dasar"
+    "nama": "Struktur Data",
+    "sks": 4,
+    "nilai": "A"
   }
 ]
 ```
