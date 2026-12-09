@@ -275,4 +275,81 @@ TypeError: ...
 
 Jaring pengaman tidak menggantikan perbaikan. Error yang ditemukan saat testing tetap dicatat di `05_testing.md`, diperbaiki dengan penanganan yang spesifik, lalu diberi test case baru.
 
+## Alur Aplikasi
 
+**Semua jalur kembali ke menu, kecuali pilihan 0.**
+
+- **Buka app** → **Muat nilai.json** (hilang atau rusak: data kosong) → **Tampilkan menu**.
+- Dari **Tampilkan menu**, jalur bercabang ke:
+  - **Pesan salah** (pilihan lain) → kembali ke menu.
+  - **Keluar** (pilihan 0) → berhenti.
+  - **Jalankan fitur** (pilihan 1 sampai 7) → jika ada *bug di langkah mana pun* → **Error tak terduga** (pesan dan kode untuk user, detail ke `error.log`) → kembali ke menu.
+
+Fitur selesai, dibatalkan (Enter kosong), pesan salah, dan error tak terduga semuanya kembali ke menu.
+
+*Alur aplikasi · loop menu dan jalur error*
+
+App hanya berhenti lewat pilihan `0` atau Ctrl+C. Di dalam setiap fitur polanya sama: cek data, tanya isian, cek aturan, proses dan simpan, lalu tampilkan hasil; langkah yang tidak dibutuhkan dilewati.
+
+## Struktur Kode (`src/ipkalc.py`)
+
+| Fungsi | Tugas | Req |
+| :--- | :--- | :--- |
+| `BOBOT`, `FILE_DATA`, `FILE_LOG`, `KONTAK_PENGEMBANG`, `TEKS_MENU` | Konstanta di bagian atas file | — |
+| `tanya`, `tanya_int`, `tanya_float`, `tanya_nilai`, `tanya_ya_tidak` | Bertanya ke user sampai jawabannya valid; Enter kosong melempar `Batal` | Semua |
+| `tanya_atau_tetap` | Versi menu Ubah: Enter kosong berarti nilai lama dipakai | R8 |
+| `rapikan_nama`, `cari_duplikat` | Membuang spasi berlebih dan mencari nama yang sama di semester yang sama | R1, R8 |
+| `pilih_matkul` | Menanyakan nomor sampai mata kuliahnya ditemukan | R3, R8 |
+| `menu_tambah` | Menanyakan isian dan menambah mata kuliah | R1 |
+| `menu_lihat`, `cetak_tabel` | Menampilkan tabel mata kuliah | R2 |
+| `menu_ubah` | Mengubah data setelah ringkasan perubahan dan konfirmasi | R8 |
+| `menu_hapus` | Menghapus mata kuliah setelah konfirmasi | R3 |
+| `hitung_ip` | Rumus inti IP; mengembalikan `None` kalau data kosong | R4, R5, R6 |
+| `menu_ips` | Menampilkan IPS satu semester | R4 |
+| `menu_ipk` | Menampilkan IPK | R5 |
+| `menu_target`, `huruf_minimal` | Menghitung dan menampilkan IPS minimal | R6 |
+| `muat_data`, `simpan_data`, `matkul_valid` | Membaca dan menulis `nilai.json`, termasuk file yang hilang atau rusak | R7 |
+| `catat_error` | Membuat kode error dan menulis traceback ke `error.log` | NF1 |
+| `main` | Menampilkan menu, menjalankan pilihan, menangkap `Batal`, Ctrl+C, dan error tak terduga | NF1 |
+
+Kalau design berubah saat coding, file ini ikut diperbarui di commit yang sama.
+
+## Format Data (`nilai.json`)
+
+Setiap mata kuliah memiliki `id` yang dibuat otomatis oleh aplikasi, bukan diketik oleh user. ID baru ditentukan dari ID terbesar yang sudah ada ditambah 1. Dengan demikian, ID tetap unik meskipun mata kuliah dihapus atau dipindahkan ke semester lain.
+
+Contoh isi `nilai.json` (ID 2 sudah dihapus):
+
+```json
+[
+  {
+    "id": 1,
+    "semester": 2,
+    "nama": "Kalkulus 1"
+  },
+  {
+    "id": 3,
+    "semester": 1,
+    "nama": "Fisika 1"
+  },
+  {
+    "id": 4,
+    "semester": 2,
+    "nama": "Struktur Data"
+  },
+  {
+    "id": 5,
+    "semester": 2,
+    "nama": "Aljabar Linear"
+  },
+  {
+    "id": 6,
+    "semester": 1,
+    "nama": "Kimia Dasar"
+  }
+]
+```
+
+Data ditampilkan kepada user berdasarkan urutan semester dari terkecil ke terbesar, kemudian ID dari terkecil ke terbesar dalam semester yang sama.
+
+Nomor pada tabel ditampilkan secara berurutan tanpa lubang, sedangkan ID internal tidak berubah. Fitur ubah dan hapus mencari data menggunakan ID berdasarkan nomor yang dipilih user.
