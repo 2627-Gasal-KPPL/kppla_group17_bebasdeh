@@ -62,9 +62,13 @@ Setelah menampilkan pesan tersebut, aplikasi kembali ke menu utama.
 ### 3.4 Penyimpanan dan Pemuatan Data (R7)
 
 - Saat aplikasi dibuka, data dimuat dari `nilai.json`. Jika file belum ada, aplikasi dimulai dengan data kosong.
-- Jika `nilai.json` rusak atau tidak bisa dibaca, aplikasi menampilkan "Peringatan: nilai.json tidak bisa dibaca, mulai dengan data kosong." File yang rusak tidak ditimpa pada saat proses pemuatan.
+- Jika `nilai.json` rusak, tidak bisa dibaca, atau berisi data yang tidak valid, aplikasi menampilkan "Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong."
 - Data disimpan setiap kali mahasiswa berhasil menambah, mengubah, atau menghapus mata kuliah, sehingga perubahan tidak hilang walaupun aplikasi ditutup paksa.
 - Jika perubahan dibatalkan atau tidak menghasilkan perubahan data, aplikasi tidak melakukan penyimpanan ulang.
+- Sebelum penyimpanan pertama, file lama yang rusak disalin ke `nilai_rusak.json` dan aplikasi menampilkan "Data lama yang rusak sudah dicadangkan."
+- Jika penyimpanan gagal, aplikasi menampilkan "Gagal menyimpan data. Perubahan tidak disimpan, silakan coba lagi." dan data sebelumnya tetap dipertahankan.
+
+
 
 ### 3.5 Keluar dan Error Tak Terduga (NF1, NF2)
 
@@ -133,6 +137,9 @@ Contoh pesan pada bagian ini menggunakan data awal berikut:
 1. Mahasiswa memilih menu `2`.
 2. Aplikasi menanyakan semester. Enter kosong berarti semua semester.
 3. Aplikasi menampilkan tabel (No, Smt, Mata Kuliah, SKS, Nilai) dan baris "Total: 5 matkul, 17 SKS".
+
+Jika hanya satu semester yang ditampilkan, kolom No tetap memakai nomor dari tabel lengkap, supaya sama dengan nomor di menu ubah dan hapus. Contohnya, semester 2 menampilkan Struktur Data dengan No 4 dan Aljabar Linear dengan No 5, lalu "Total: 2 matkul, 7 SKS".
+
 
 **Input salah**
 
@@ -224,8 +231,8 @@ Contoh pesan pada bagian ini menggunakan data awal berikut:
 2. Aplikasi menampilkan IPK sekarang.
 3. Aplikasi menanyakan target IPK, rencana SKS per semester, dan jumlah semester (Enter kosong = 1).
 4. Aplikasi menampilkan IPS minimal yang dibulatkan ke atas ke 2 desimal. Untuk simulasi satu semester, aplikasi juga menampilkan huruf minimal yang harus didapat. Contohnya:
-   - Satu semester: "Butuh IPS minimal 3.74 (semester depan, 20 SKS), minimal harus A".
-   - Beberapa semester: "Butuh IPS minimal 4.00 (rata-rata selama 4 semester, 80 SKS)".
+   - Target 3.6, 20 SKS, 1 semester: "Butuh IPS minimal 3.74 (semester depan, 20 SKS), minimal harus A".
+   - Target 3.9, 20 SKS, 4 semester: "Butuh IPS minimal 4.00 (rata-rata selama 4 semester, 80 SKS)".
 
 **Input salah**
 
@@ -234,9 +241,9 @@ Contoh pesan pada bagian ini menggunakan data awal berikut:
 - SKS bukan angka bulat → "Harus berupa angka bulat".
 - SKS di luar 1–30 → "Harus antara 1 dan 30".
 - Jumlah semester bukan angka bulat → "Harus berupa angka bulat".
-- Jumlah semester kurang dari 1 → "Harus minimal 1".
+- Jumlah semester di luar 1–14 → "Harus antara 1 dan 14".
 - Target dengan koma (`3,6`) → diterima sebagai 3.6.
-- Hasil di atas 4 → "Target tidak bisa dicapai: butuh IPS 4.29, padahal maksimal 4.00."
+- Hasil di atas 4 (misalnya target 3.9, 20 SKS, 1 semester) → "Target tidak bisa dicapai: butuh IPS 4.29, padahal maksimal 4.00."
 - Hasil 0 atau kurang → "Target sudah pasti tercapai, berapa pun nilai yang didapat nanti."
 - Enter kosong pada target atau SKS → "Dibatalkan, kembali ke menu."
 - Belum ada data → "Belum ada mata kuliah. Tambahkan dulu lewat menu 1."
@@ -255,7 +262,7 @@ Contoh pesan pada bagian ini menggunakan data awal berikut:
 
 1. Mahasiswa memilih menu `3`.
 2. Aplikasi menampilkan tabel, lalu menanyakan nomor mata kuliah.
-3. Aplikasi menanyakan semester, nama, SKS, dan nilai baru. Isi lama ditampilkan di dalam tanda kurung siku, misalnya `SKS [3]:`, dan Enter kosong berarti tidak diubah.
+3. Aplikasi menanyakan semester, nama, SKS, dan nilai baru. Isi lama ditampilkan di dalam tanda kurung siku, misalnya `SKS (1-6) [3]:`, dan Enter kosong berarti tidak diubah. ID mata kuliah tidak ikut berubah.
 4. Aplikasi menampilkan ringkasan, misalnya "Perubahan: Nilai BC -> B", lalu meminta konfirmasi "Simpan perubahan? (y/n)".
 5. Kalau `y`, aplikasi menyimpan dan menampilkan "Matkul 5 diubah: Aljabar Linear (semester 2, 3 SKS, B)".
 
