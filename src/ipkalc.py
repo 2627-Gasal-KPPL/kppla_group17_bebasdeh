@@ -3,21 +3,21 @@ import os
 import shutil
 import traceback
 from datetime import datetime
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP
 from pathlib import Path
-
 
 # ==================================================
 # KONSTANTA
 # ==================================================
 
 BOBOT = {
-    "A": 4,
-    "AB": 3.5,
-    "B": 3,
-    "BC": 2.5,
-    "C": 2,
-    "D": 1,
-    "E": 0
+    "A": Decimal("4"),
+    "AB": Decimal("3.5"),
+    "B": Decimal("3"),
+    "BC": Decimal("2.5"),
+    "C": Decimal("2"),
+    "D": Decimal("1"),
+    "E": Decimal("0")
 }
 
 SEMESTER_MIN = 1
@@ -25,6 +25,10 @@ SEMESTER_MAX = 14
 
 SKS_MIN = 1
 SKS_MAX = 6
+
+
+SKS_RENCANA_MIN = 1
+SKS_RENCANA_MAX = 24
 
 FOLDER = Path(__file__).parent
 FILE_DATA = FOLDER / "nilai.json"
@@ -82,8 +86,21 @@ def tanya_int(pertanyaan, minimal, maksimal):
         print(f"  Harus antara {minimal} dan {maksimal}")
 
 
-def tanya_float(pertanyaan):
-    pass
+def tanya_target(pertanyaan):
+    while True:
+        teks = tanya(pertanyaan).replace(",", ".")
+        try:
+            angka = Decimal(teks)
+        except InvalidOperation:
+            print("  Harus berupa angka, contoh: 3.50")
+            continue
+        # is_finite() menolak "nan" dan "inf" yang juga dianggap angka oleh Decimal
+        if not angka.is_finite():
+            print("  Harus berupa angka, contoh: 3.50")
+        elif not 0 <= angka <= 4:
+            print("  Harus antara 0 dan 4")
+        else:
+            return angka
 
 
 def tanya_nilai(pertanyaan):
@@ -107,7 +124,11 @@ def tanya_ya_tidak(pertanyaan):
 
 
 def tanya_atau_tetap(fungsi_tanya, *argumen):
-    pass
+    """Dipakai di menu Ubah: Enter kosong berarti "tidak diubah" (None), bukan batal."""
+    try:
+        return fungsi_tanya(*argumen)
+    except Batal:
+        return None
 
 
 # ==================================================
@@ -124,6 +145,11 @@ def rapikan_nama(teks):
     """Buang spasi berlebih: '  Kalkulus   1 ' -> 'Kalkulus 1'."""
     return " ".join(teks.split())
 
+
+
+def dua_desimal(angka):
+    """Bulatkan biasa ke 2 desimal untuk ditampilkan (3.125 -> 3.13)."""
+    return angka.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 def cari_duplikat(data, semester, nama, kecuali=None):
     """Cari matkul lain dengan nama sama di semester yang sama.
@@ -233,7 +259,51 @@ def menu_lihat(data):
 
 
 def menu_ubah(data):
-    pass
+    if cek_data_kosong(data):
+        return
+    print("\n-- Ubah Mata Kuliah --  (Enter kosong = batal)")
+    cetak_tabel(data)
+    lama = pilih_matkul(data)
+
+
+    print("Isi data baru. Enter kosong = isi lama dipakai.")
+    semester = tanya_atau_tetap(tanya_int, f"Semester ({SEMESTER_MIN}-{SEMESTER_MAX}) "
+                                f"[{lama['semester']}]: ", SEMESTER_MIN, SEMESTER_MAX)
+    nama = tanya_atau_tetap(tanya, f"Nama mata kuliah [{lama['nama']}]: ")
+    sks = tanya_atau_tetap(tanya_int, f"SKS ({SKS_MIN}-{SKS_MAX}) [{lama['sks']}]: ",
+                           SKS_MIN, SKS_MAX)
+    nilai = tanya_atau_tetap(tanya_nilai, f"Nilai (A/AB/B/BC/C/D/E) [{lama['nilai']}]: ")
+
+    baru = {
+        "id": lama["id"],  # primary key tidak ikut berubah
+        "semester": lama["semester"] if semester is None else semester,
+        "nama": lama["nama"] if nama is None else rapikan_nama(nama),
+        "sks": lama["sks"] if sks is None else sks,
+        "nilai": lama["nilai"] if nilai is None else nilai,
+    }
+    label = {"semester": "Semester", "nama": "Nama", "sks": "SKS", "nilai": "Nilai"}
+    perubahan = [f"{label[k]} {lama[k]} -> {baru[k]}" for k in label if baru[k] != lama[k]]
+    if not perubahan:
+        print("Tidak ada perubahan.")
+        return
+
+    ganda = cari_duplikat(data, baru["semester"], baru["nama"], kecuali=lama["id"])
+    if ganda is not None:
+        print(f"Gagal: {ganda['nama']} sudah ada di semester {baru['semester']}. "
+              "Tidak ada yang diubah.")
+        return
+
+    for baris in perubahan:
+        print(f"Perubahan: {baris}")
+    if not tanya_ya_tidak("Simpan perubahan? (y/n): "):
+        print("Batal mengubah.")
+        return
+    # Cari berdasarkan id (primary key), lalu ganti isinya
+    data_baru = [baru if m["id"] == lama["id"] else m for m in data]
+    if terapkan(data, data_baru):
+        print(f"Matkul {nomor_dari(data, lama['id'])} diubah: {baru['nama']} "
+              f"(semester {baru['semester']}, {baru['sks']} SKS, {baru['nilai']})")
+
 
 
 def menu_hapus(data):
@@ -251,24 +321,78 @@ def menu_hapus(data):
         print(f"Matkul {nomor} dihapus: {matkul['nama']}")
 
 
-def hitung_ip(data):
-    pass
+def hitung_ip(daftar):
+    """IP = total (SKS x bobot) / total SKS.
+    Mengembalikan (ip, total_sks, total_poin), atau None kalau daftar kosong
+    (supaya tidak terjadi pembagian dengan nol)."""
+    total_sks = sum(m["sks"] for m in daftar)
+    if total_sks == 0:
+        return None
+    total_poin = sum(m["sks"] * BOBOT[m["nilai"]] for m in daftar)
+    return total_poin / total_sks, total_sks, total_poin
 
 
 def menu_ips(data):
-    pass
+    if cek_data_kosong(data):
+        return
+    print("\n-- Hitung IPS --  (Enter kosong = batal)")
+    semester = tanya_int(f"Semester ({SEMESTER_MIN}-{SEMESTER_MAX}): ", SEMESTER_MIN, SEMESTER_MAX)
+    hasil = hitung_ip([m for m in data if m["semester"] == semester])
+    if hasil is None:
+        print(f"Tidak ada data di semester {semester}")
+        return
+    ips, total_sks, _ = hasil
+    print(f"IPS semester {semester}: {dua_desimal(ips)} ({total_sks} SKS)")
 
 
 def menu_ipk(data):
-    pass
+    if cek_data_kosong(data):
+        return
+    ipk, total_sks, _ = hitung_ip(data)
+    jumlah_smt = len({m["semester"] for m in data})
+    print(f"IPK: {dua_desimal(ipk)} ({total_sks} SKS dari {jumlah_smt} semester)")
 
 
 def menu_target(data):
-    pass
+    if cek_data_kosong(data):
+        return
+    ipk, sks_sekarang, poin_sekarang = hitung_ip(data)
+
+    print("\n-- Simulasi Target IPK --  (Enter kosong = batal)")
+    print(f"IPK sekarang: {dua_desimal(ipk)} ({sks_sekarang} SKS)")
+    target = tanya_target("Target IPK (0-4): ")
+    sks_per_smt = tanya_int(f"SKS per semester ({SKS_RENCANA_MIN}-{SKS_RENCANA_MAX}): ",
+                            SKS_RENCANA_MIN, SKS_RENCANA_MAX)
+    try:
+        jml_smt = tanya_int(f"Jumlah semester ({SEMESTER_MIN}-{SEMESTER_MAX}) [1]: ",
+                            SEMESTER_MIN, SEMESTER_MAX)
+    except Batal:  # Enter kosong = 1 semester
+        jml_smt = 1
+    sks_depan = sks_per_smt * jml_smt
+
+    # Semua memakai Decimal. Kondisi dicek dengan nilai sebelum pembulatan.
+    ips_min = (target * (sks_sekarang + sks_depan) - poin_sekarang) / sks_depan
+    # Dibulatkan KE ATAS karena ini batas bawah (3.735 -> 3.74, bukan 3.73)
+    tampil = ips_min.quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+
+    if ips_min > 4:
+        print(f"Target tidak bisa dicapai: butuh IPS {tampil}, padahal maksimal 4.00.")
+    elif ips_min <= 0:
+        print("Target sudah pasti tercapai, berapa pun nilai yang didapat nanti.")
+    elif jml_smt == 1:
+        print(f"Butuh IPS minimal {tampil} (semester depan, {sks_depan} SKS), "
+              f"minimal harus {huruf_minimal(ips_min)}")
+    else:
+        print(f"Butuh IPS minimal {tampil} (rata-rata selama {jml_smt} semester, "
+              f"{sks_depan} SKS)")
 
 
 def huruf_minimal(ips_min):
-    pass
+    """Huruf dengan bobot terkecil yang masih >= ips_min."""
+    for huruf, bobot in sorted(BOBOT.items(), key=lambda x: x[1]):
+        if bobot >= ips_min:
+            return huruf
+    return None
 
 
 # ==================================================
