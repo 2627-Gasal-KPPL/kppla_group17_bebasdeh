@@ -1,0 +1,84 @@
+# Testing: IPKalc
+
+## Cara Testing
+
+- Aplikasi dijalankan dengan `python3 src/ipkalc.py` dari folder repo.
+- Sebelum setiap kelompok test, isi `src/nilai.json` dikembalikan ke data awal di bawah.
+- Expected result diambil dari pesan di `docs/03_use_case/use_cases.md`.
+- Actual result ditulis apa adanya sesuai yang muncul di layar, termasuk kalau gagal.
+- Penulisan input: `1 → 3 → Kimia Dasar` artinya ketik `1`, Enter, ketik `3`, Enter, ketik `Kimia Dasar`, Enter. `(Enter)` artinya Enter tanpa mengetik apa pun.
+
+## Data Awal
+
+| No | Smt | Mata Kuliah       | SKS | Nilai |
+| -- | --- | ----------------- | --- | ----- |
+| 1  | 1   | Kalkulus 1        | 3   | A     |
+| 2  | 1   | Dasar Pemrograman | 4   | AB    |
+| 3  | 1   | Fisika 1          | 3   | B     |
+| 4  | 2   | Struktur Data     | 4   | A     |
+| 5  | 2   | Aljabar Linear    | 3   | BC    |
+
+Isi `src/nilai.json` untuk data awal:
+
+```json
+[
+  {"id": 1, "semester": 1, "nama": "Kalkulus 1", "sks": 3, "nilai": "A"},
+  {"id": 2, "semester": 1, "nama": "Dasar Pemrograman", "sks": 4, "nilai": "AB"},
+  {"id": 3, "semester": 1, "nama": "Fisika 1", "sks": 3, "nilai": "B"},
+  {"id": 4, "semester": 2, "nama": "Struktur Data", "sks": 4, "nilai": "A"},
+  {"id": 5, "semester": 2, "nama": "Aljabar Linear", "sks": 3, "nilai": "BC"}
+]
+```
+
+Untuk test "saat data kosong", hapus dulu `src/nilai.json`.
+
+## Temuan Sebelum Testing (review kode sprint 1)
+
+Saat kode sprint 1 di branch `docs/gadhiza-04-design` dicoba dijalankan pada 11 Desember 2026, aplikasi belum bisa dipakai:
+
+| No | Yang ditemukan | Penyebab | Perbaikan |
+| -- | -------------- | -------- | --------- |
+| 1 | Aplikasi crash saat dibuka jika `nilai.json` sudah ada: `NameError: name 'json' is not defined` | Import `json`, `os`, `shutil`, `traceback`, `datetime` belum ada | Menambahkan import |
+| 2 | Menu 1–7 tidak merespons, langsung kembali ke menu | `main()` masih kerangka lama dan tidak memanggil `jalankan()`, `MENU` belum ada | Menambahkan `MENU`, mengganti `main()` |
+| 3 | Tabel tidak tampil dan menu hapus error | `cetak_tabel()` dan `pilih_matkul()` terdefinisi dua kali, versi kedua menimpa yang benar | Menghapus definisi duplikat |
+| 4 | Variabel dan fungsi dipakai tapi belum dibuat (`FOLDER`, `keadaan`, `jumlah_kode`, `cek_data_kosong`), nama fungsi konfirmasi salah, parameter `matkul_valid()` salah | Kode disalin tanpa bagian pendukungnya | Menambahkan yang hilang, menyamakan nama |
+
+Semua perbaikan ada di branch `fix/sprint1-code` (commit `5a9db98`). Test case di bawah dijalankan setelah perbaikan ini.
+
+## Sprint 1 — Test Cases (Run 1)
+
+Penguji: Deborah 
+| ID | Req | UC | Input | Expected | Actual | Result |
+| -- | --- | -- | ----- | -------- | ------ | ------ |
+| T1 | R1 | UC-01 | `1 → 3 → Kimia Dasar → 2 → B` | Matkul 6 ditambahkan: Kimia Dasar (semester 3, 2 SKS, B) |Matkul 6 ditambahkan: Kimia Dasar (semester 3, 2 SKS, B)|Pass|
+| T2 | R1 | UC-01 | `1 → 0` | Harus antara 1 dan 14, ditanya lagi |Harus antara 1 dan 14, ditanya lagi|Pass|
+| T3 | R1 | UC-01 | `1 → abc` | Harus berupa angka bulat, ditanya lagi |Harus berupa angka bulat, ditanya lagi|Pass|
+| T4 | R1 | UC-01 | `1 → 3 → Fisika → 9` | Harus antara 1 dan 6, ditanya lagi |Harus antara 1 dan 6|Pass|
+| T5 | R1 | UC-01 | `1 → 3 → Basis Data → 2 → F` | Nilai harus salah satu dari: A, AB, B, BC, C, D, E | Nilai harus salah satu dari: A, AB, B, BC, C, D, E|Pass|
+| T6 | R1 | UC-01 | `1 → 3 → Basis Data → 2 → ab` | Diterima, tersimpan sebagai AB |Matkul 7 ditambahkan: Basis Data (semester 3, 2 SKS, AB)|Pass|
+| T7 | R1 | UC-01 | `1 → 1 → (Enter)` | Dibatalkan, kembali ke menu. Data tidak bertambah |Dibatalkan, kembali ke menu.|Pass|
+| T8 | R1 | UC-01 | `1 → 1 →` nama ` kalkulus   1` (spasi berlebih di awal, tengah, akhir) | Kalkulus 1 sudah ada di semester 1, nama ditanya lagi | Kalkulus 1 sudah ada di semester 1|Pass|
+| T9 | R1 | UC-01 | `1 → 2 → Kalkulus 1 → 3 → A` | Diterima, karena semesternya berbeda |Matkul 6 ditambahkan: Kalkulus 1 (semester 2, 3 SKS, A)|Pass|
+| T10 | R2 | UC-02 | `2 → (Enter)` | Tabel 8 matkul, Total: 8 matkul, 24 SKS |Total: 8 matkul, 24 SKS|Pass|
+| T11 | R2 | UC-02 | `2 → 2` | Tabel berisi No 4 (Struktur Data), No 5 (Aljabar Linear), dan No 6 Kalkulus 1, Total: 3 matkul, 10 SKS |Tabel berisi No 4 (Struktur Data), No 5 (Aljabar Linear), dan No 6 Kalkulus 1, Total: 3 matkul, 10 SKS |Pass|
+| T12 | R2 | UC-02 | `2` saat data kosong | Belum ada mata kuliah. Tambahkan dulu lewat menu 1. | | |
+| T13 | R2 | UC-02 | `2 → 5` | Tidak ada mata kuliah di semester 5 |Tidak ada mata kuliah di semester 5|Pass|
+| T21 | R3 | UC-03 | `4 → 5 → y` | Matkul 5 dihapus: Aljabar Linear |Yakin hapus 'Aljabar Linear'? (y/n): y; Matkul 5 dihapus: Aljabar Linear|Pass|
+| T22 | R3 | UC-03 | `4 → 99` | Matkul nomor 99 tidak ditemukan, ditanya lagi |Matkul nomor 99 tidak ditemukan dan ditanya lagi|Pass|
+| T23 | R3 | UC-03 | `4 → abc` | Harus berupa angka bulat, ditanya lagi |Matkul nomor 99 tidak ditemukan, ditanya lagi|Pass|
+| T24 | R3 | UC-03 | `4 → 5 → n` | Batal menghapus. Data tetap 7 matkul |Batal menghapus. Data tetap 7 matkul.|Pass|
+| T25 | R3 | UC-03 | `4 → 5 → x` | Ketik y atau n, ditanya lagi | Ketik y atau n, lalu ditanya lagi|Pass|
+| T37 | R7 | — | Tambah data, pilih `0`, buka app lagi, pilih `2` | Data yang ditambahkan masih ada |Data yang ditambahkan masih tersimpan dan bisa dibuka kembali.|Pass|
+| T38 | R7 | — | Hapus `src/nilai.json`, buka app, pilih `2` | Belum ada mata kuliah. Tambahkan dulu lewat menu 1. App tidak error |Belum ada mata kuliah. Tambahkan dulu lewat menu 1.|Pass|
+| T39 | R7, NF1 | — | Isi `src/nilai.json` dengan `{rusak`, buka app | Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong. Isi file tidak berubah |Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong.|Pass|
+| T42 | NF1 | — | Pilih menu `8`, lalu `abc`, lalu Ctrl+C | Pilihan tidak ada. Ketik angka 0-7. (dua kali), lalu Keluar. Data sudah tersimpan. |Pilihan tidak ada. Ketik angka 0-7.|Pass|Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong.|Pass|
+| T44 | NF1 | — | Sementara tambahkan `raise ValueError("uji")` di baris pertama isi `menu_lihat`, jalankan app, pilih `2`. Hapus baris itu setelah selesai | Maaf, terjadi kesalahan. Data yang sudah tersimpan tetap aman. Kode error muncul, kode yang sama tercatat di `error.log`, lalu kembali ke menu |Maaf, terjadi kesalahan. Data yang sudah tersimpan tetap aman.
+Silakan coba lagi. Kalau terus terjadi, kirim kode E20261212-143750 ke 5025251072@student.its.ac.id. Data kode tersimpan di error.log|Pass|
+| T45 | R3 | UC-03 | `4 → 2 → y`, lalu `2 → (Enter)` | Matkul 2 dihapus: Dasar Pemrograman. Tabel bernomor 1–4 tanpa lubang, Fisika 1 menjadi No 2 |Dasar Pemrograman terhapus, Fisika 1 menjadi No.2, angka terurut tanpa lubang.|Pass|
+| T46 | R1 | UC-01 | `1 → 1 → Kimia Dasar → 2 → B`, lalu `2 → (Enter)` | Matkul 4 ditambahkan: Kimia Dasar (semester 1, 2 SKS, B). Struktur Data bergeser menjadi No 5 |Matkul 4 ditambahkan: Kimia Dasar (semester 1, 2 SKS, B). Struktur Data bergeser menjadi No 5|Pass|
+| T47 | R7 | — | Ubah SKS Kalkulus 1 di `src/nilai.json` menjadi `9`, buka app | Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong. |Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong.|Pass|
+| T48 | R7 | — | Lanjutan T47: `1 → 1 → Kimia Dasar → 2 → B` | Data lama yang rusak sudah dicadangkan. Lalu Matkul 1 ditambahkan. File `src/nilai_rusak.json` berisi isi file lama |Data lama yang rusak sudah dicadangkan.|Pass|
+| T49 | R7, NF1 | — | Jalankan `chmod a-w src` di terminal, buka app, `1 → 3 → Kimia Dasar → 2 → B`. Setelah selesai jalankan `chmod u+w src` | Gagal menyimpan data. |Gagal menyimpan data. Perubahan tidak disimpan, silakan coba lagi.|Pass|
+
+Catatan Masukkan:
+Seharusnya ketika user ingin memasukkan/mengedit matkul yang sebelumnya sudah ada, yang masuk ke nilai_rusak.json hanya matkul bersangkutan, bukan seluruh data yang ada (perbaikan di design dan use case, baru terpikirkan sekarang).
