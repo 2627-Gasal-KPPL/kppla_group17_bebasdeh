@@ -1,3 +1,9 @@
+import json
+import os
+import shutil
+import traceback
+from datetime import datetime
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP
 from pathlib import Path
 
 # ==================================================
@@ -5,13 +11,13 @@ from pathlib import Path
 # ==================================================
 
 BOBOT = {
-    "A": 4,
-    "AB": 3.5,
-    "B": 3,
-    "BC": 2.5,
-    "C": 2,
-    "D": 1,
-    "E": 0
+    "A": Decimal("4"),
+    "AB": Decimal("3.5"),
+    "B": Decimal("3"),
+    "BC": Decimal("2.5"),
+    "C": Decimal("2"),
+    "D": Decimal("1"),
+    "E": Decimal("0")
 }
 
 SEMESTER_MIN = 1
@@ -20,10 +26,15 @@ SEMESTER_MAX = 14
 SKS_MIN = 1
 SKS_MAX = 6
 
-FILE_DATA = Path(__file__).parent / "nilai.json"
-FILE_LOG = Path(__file__).parent / "error.log"
 
-KONTAK_PENGEMBANG = "email-kampus-asli"
+SKS_RENCANA_MIN = 1
+SKS_RENCANA_MAX = 24
+
+FOLDER = Path(__file__).parent
+FILE_DATA = FOLDER / "nilai.json"
+FILE_LOG = FOLDER / "error.log"
+
+KONTAK_PENGEMBANG = "5025251072@student.its.ac.id"
 
 TEKS_MENU = """
 === IPKalc ===
@@ -37,8 +48,17 @@ TEKS_MENU = """
 0. Keluar
 """
 
+# Keadaan yang perlu diingat selama app berjalan.
+# file_rusak = True artinya nilai.json lama rusak, jadi harus dicadangkan dulu sebelum ditimpa.
+keadaan = {"file_rusak": False}
+
+# Untuk membuat kode error unik kalau ada beberapa error di detik yang sama.
+jumlah_kode = {}
+
+
 class Batal(Exception):
     """Dilempar saat user menekan Enter kosong untuk membatalkan."""
+
 
 # ==================================================
 # FUNGSI INPUT
@@ -50,7 +70,6 @@ def tanya(pertanyaan):
     if jawaban == "":
         raise Batal
     return jawaban
-
 
 
 def tanya_int(pertanyaan, minimal, maksimal):
@@ -66,8 +85,22 @@ def tanya_int(pertanyaan, minimal, maksimal):
             return angka
         print(f"  Harus antara {minimal} dan {maksimal}")
 
-def tanya_float(pertanyaan):
-    pass
+
+def tanya_target(pertanyaan):
+    while True:
+        teks = tanya(pertanyaan).replace(",", ".")
+        try:
+            angka = Decimal(teks)
+        except InvalidOperation:
+            print("  Harus berupa angka, contoh: 3.50")
+            continue
+        # is_finite() menolak "nan" dan "inf" yang juga dianggap angka oleh Decimal
+        if not angka.is_finite():
+            print("  Harus berupa angka, contoh: 3.50")
+        elif not 0 <= angka <= 4:
+            print("  Harus antara 0 dan 4")
+        else:
+            return angka
 
 
 def tanya_nilai(pertanyaan):
@@ -91,19 +124,36 @@ def tanya_ya_tidak(pertanyaan):
 
 
 def tanya_atau_tetap(fungsi_tanya, *argumen):
-    pass
+    """Dipakai di menu Ubah: Enter kosong berarti "tidak diubah" (None), bukan batal."""
+    try:
+        return fungsi_tanya(*argumen)
+    except Batal:
+        return None
 
 
 # ==================================================
 # FUNGSI BANTU
 # ==================================================
 
+def urutkan(data):
+    """Urutkan per semester, lalu id dari kecil ke besar.
+    Karena id naik sesuai urutan input, ini sama dengan urutan pencatatan."""
+    return sorted(data, key=lambda m: (m["semester"], m["id"]))
+
+
 def rapikan_nama(teks):
     """Buang spasi berlebih: '  Kalkulus   1 ' -> 'Kalkulus 1'."""
     return " ".join(teks.split())
 
+
+
+def dua_desimal(angka):
+    """Bulatkan biasa ke 2 desimal untuk ditampilkan (3.125 -> 3.13)."""
+    return angka.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
 def cari_duplikat(data, semester, nama, kecuali=None):
-    """Cari matkul lain dengan nama sama di semester yang sama.  Huruf besar/kecil dan spasi berlebih diabaikan.
+    """Cari matkul lain dengan nama sama di semester yang sama.
+    Huruf besar/kecil dan spasi berlebih diabaikan.
     kecuali = id matkul yang sedang diubah (dipakai menu ubah)."""
     kunci = rapikan_nama(nama).casefold()
     for m in data:
@@ -113,8 +163,49 @@ def cari_duplikat(data, semester, nama, kecuali=None):
     return None
 
 
+def nomor_dari(data, id_matkul):
+    """Nomor urut (mulai dari 1) matkul dengan id tertentu di tabel saat ini.
+    Nomor ini yang dilihat user; id tidak pernah ditampilkan."""
+    for nomor, m in enumerate(urutkan(data), start=1):
+        if m["id"] == id_matkul:
+            return nomor
+    return None
+
+
+def cetak_tabel(data, semester=None):
+    """Tampilkan tabel. Kalau semester diisi, hanya semester itu yang tampil,
+    tapi nomornya tetap nomor dari tabel lengkap, supaya sama dengan nomor
+    yang dipakai di menu ubah dan hapus."""
+    baris = [(no, m) for no, m in enumerate(urutkan(data), start=1)
+             if semester is None or m["semester"] == semester]
+    lebar = max([len("Mata Kuliah")] + [len(m["nama"]) for _, m in baris])
+    print(f"{'No':>2}  {'Smt':>3}  {'Mata Kuliah':<{lebar}}  {'SKS':>3}  Nilai")
+    for no, m in baris:
+        print(f"{no:>2}  {m['semester']:>3}  {m['nama']:<{lebar}}  {m['sks']:>3}  {m['nilai']}")
+    print(f"Total: {len(baris)} matkul, {sum(m['sks'] for _, m in baris)} SKS")
+
+
 def pilih_matkul(data):
-    pass
+    """Tanya nomor matkul sesuai tabel yang baru ditampilkan."""
+    tabel = urutkan(data)
+    while True:
+        teks = tanya("Nomor matkul: ")
+        try:
+            nomor = int(teks)
+        except ValueError:
+            print("  Harus berupa angka bulat")
+            continue
+        if 1 <= nomor <= len(tabel):
+            return tabel[nomor - 1]
+        print(f"  Matkul nomor {nomor} tidak ditemukan")
+
+
+def cek_data_kosong(data):
+    """Kalau belum ada mata kuliah, beri tahu user lalu kembalikan True."""
+    if not data:
+        print("Belum ada mata kuliah. Tambahkan dulu lewat menu 1.")
+        return True
+    return False
 
 
 # ==================================================
@@ -124,7 +215,8 @@ def pilih_matkul(data):
 def menu_tambah(data):
     """Menu 1 / UC-01: tambah mata kuliah (R1, R7)."""
     print("\n-- Tambah Mata Kuliah --  (Enter kosong = batal)")
-    semester = tanya_int(f"Semester ({SEMESTER_MIN}-{SEMESTER_MAX}): ", SEMESTER_MIN, SEMESTER_MAX)
+    semester = tanya_int(f"Semester ({SEMESTER_MIN}-{SEMESTER_MAX}): ",
+                         SEMESTER_MIN, SEMESTER_MAX)
     while True:
         nama = rapikan_nama(tanya("Nama mata kuliah: "))
         ganda = cari_duplikat(data, semester, nama)
@@ -150,71 +242,332 @@ def menu_tambah(data):
 
 
 def menu_lihat(data):
-    pass
-
-
-def cetak_tabel(data):
-    pass
+    """Menu 2 / UC-02: lihat daftar mata kuliah (R2)."""
+    if cek_data_kosong(data):
+        return
+    print("\n-- Lihat Daftar --")
+    try:
+        semester = tanya_int(f"Semester ({SEMESTER_MIN}-{SEMESTER_MAX}, Enter = semua): ",
+                             SEMESTER_MIN, SEMESTER_MAX)
+    except Batal:  # di sini Enter kosong artinya "tampilkan semua"
+        cetak_tabel(data)
+        return
+    if not any(m["semester"] == semester for m in data):
+        print(f"Tidak ada mata kuliah di semester {semester}")
+        return
+    cetak_tabel(data, semester)
 
 
 def menu_ubah(data):
-    pass
+    if cek_data_kosong(data):
+        return
+    print("\n-- Ubah Mata Kuliah --  (Enter kosong = batal)")
+    cetak_tabel(data)
+    lama = pilih_matkul(data)
+
+
+    print("Isi data baru. Enter kosong = isi lama dipakai.")
+    semester = tanya_atau_tetap(tanya_int, f"Semester ({SEMESTER_MIN}-{SEMESTER_MAX}) "
+                                f"[{lama['semester']}]: ", SEMESTER_MIN, SEMESTER_MAX)
+    nama = tanya_atau_tetap(tanya, f"Nama mata kuliah [{lama['nama']}]: ")
+    sks = tanya_atau_tetap(tanya_int, f"SKS ({SKS_MIN}-{SKS_MAX}) [{lama['sks']}]: ",
+                           SKS_MIN, SKS_MAX)
+    nilai = tanya_atau_tetap(tanya_nilai, f"Nilai (A/AB/B/BC/C/D/E) [{lama['nilai']}]: ")
+
+    baru = {
+        "id": lama["id"],  # primary key tidak ikut berubah
+        "semester": lama["semester"] if semester is None else semester,
+        "nama": lama["nama"] if nama is None else rapikan_nama(nama),
+        "sks": lama["sks"] if sks is None else sks,
+        "nilai": lama["nilai"] if nilai is None else nilai,
+    }
+    label = {"semester": "Semester", "nama": "Nama", "sks": "SKS", "nilai": "Nilai"}
+    perubahan = [f"{label[k]} {lama[k]} -> {baru[k]}" for k in label if baru[k] != lama[k]]
+    if not perubahan:
+        print("Tidak ada perubahan.")
+        return
+
+    ganda = cari_duplikat(data, baru["semester"], baru["nama"], kecuali=lama["id"])
+    if ganda is not None:
+        print(f"Gagal: {ganda['nama']} sudah ada di semester {baru['semester']}. "
+              "Tidak ada yang diubah.")
+        return
+
+    for baris in perubahan:
+        print(f"Perubahan: {baris}")
+    if not tanya_ya_tidak("Simpan perubahan? (y/n): "):
+        print("Batal mengubah.")
+        return
+    # Cari berdasarkan id (primary key), lalu ganti isinya
+    data_baru = [baru if m["id"] == lama["id"] else m for m in data]
+    if terapkan(data, data_baru):
+        print(f"Matkul {nomor_dari(data, lama['id'])} diubah: {baru['nama']} "
+              f"(semester {baru['semester']}, {baru['sks']} SKS, {baru['nilai']})")
+
 
 
 def menu_hapus(data):
-    pass
+    """Menu 4 / UC-03: hapus mata kuliah (R3, R7)."""
+    if cek_data_kosong(data):
+        return
+    print("\n-- Hapus Mata Kuliah --  (Enter kosong = batal)")
+    cetak_tabel(data)
+    matkul = pilih_matkul(data)
+    nomor = nomor_dari(data, matkul["id"])  # dicatat sebelum dihapus
+    if not tanya_ya_tidak(f"Yakin hapus '{matkul['nama']}'? (y/n): "):
+        print("Batal menghapus.")
+        return
+    if terapkan(data, [m for m in data if m["id"] != matkul["id"]]):
+        print(f"Matkul {nomor} dihapus: {matkul['nama']}")
 
 
-def hitung_ip(data):
-    pass
+def hitung_ip(daftar):
+    """IP = total (SKS x bobot) / total SKS.
+    Mengembalikan (ip, total_sks, total_poin), atau None kalau daftar kosong
+    (supaya tidak terjadi pembagian dengan nol)."""
+    total_sks = sum(m["sks"] for m in daftar)
+    if total_sks == 0:
+        return None
+    total_poin = sum(m["sks"] * BOBOT[m["nilai"]] for m in daftar)
+    return total_poin / total_sks, total_sks, total_poin
 
 
 def menu_ips(data):
-    pass
+    if cek_data_kosong(data):
+        return
+    print("\n-- Hitung IPS --  (Enter kosong = batal)")
+    semester = tanya_int(f"Semester ({SEMESTER_MIN}-{SEMESTER_MAX}): ", SEMESTER_MIN, SEMESTER_MAX)
+    hasil = hitung_ip([m for m in data if m["semester"] == semester])
+    if hasil is None:
+        print(f"Tidak ada data di semester {semester}")
+        return
+    ips, total_sks, _ = hasil
+    print(f"IPS semester {semester}: {dua_desimal(ips)} ({total_sks} SKS)")
 
 
 def menu_ipk(data):
-    pass
+    if cek_data_kosong(data):
+        return
+    ipk, total_sks, _ = hitung_ip(data)
+    jumlah_smt = len({m["semester"] for m in data})
+    print(f"IPK: {dua_desimal(ipk)} ({total_sks} SKS dari {jumlah_smt} semester)")
 
 
 def menu_target(data):
-    pass
+    if cek_data_kosong(data):
+        return
+    ipk, sks_sekarang, poin_sekarang = hitung_ip(data)
+
+    print("\n-- Simulasi Target IPK --  (Enter kosong = batal)")
+    print(f"IPK sekarang: {dua_desimal(ipk)} ({sks_sekarang} SKS)")
+    target = tanya_target("Target IPK (0-4): ")
+    sks_per_smt = tanya_int(f"SKS per semester ({SKS_RENCANA_MIN}-{SKS_RENCANA_MAX}): ",
+                            SKS_RENCANA_MIN, SKS_RENCANA_MAX)
+    try:
+        jml_smt = tanya_int(f"Jumlah semester ({SEMESTER_MIN}-{SEMESTER_MAX}) [1]: ",
+                            SEMESTER_MIN, SEMESTER_MAX)
+    except Batal:  # Enter kosong = 1 semester
+        jml_smt = 1
+    sks_depan = sks_per_smt * jml_smt
+
+    # Semua memakai Decimal. Kondisi dicek dengan nilai sebelum pembulatan.
+    ips_min = (target * (sks_sekarang + sks_depan) - poin_sekarang) / sks_depan
+    # Dibulatkan KE ATAS karena ini batas bawah (3.735 -> 3.74, bukan 3.73)
+    tampil = ips_min.quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+
+    if ips_min > 4:
+        print(f"Target tidak bisa dicapai: butuh IPS {tampil}, padahal maksimal 4.00.")
+    elif ips_min <= 0:
+        print("Target sudah pasti tercapai, berapa pun nilai yang didapat nanti.")
+    elif jml_smt == 1:
+        print(f"Butuh IPS minimal {tampil} (semester depan, {sks_depan} SKS), "
+              f"minimal harus {huruf_minimal(ips_min)}")
+    else:
+        print(f"Butuh IPS minimal {tampil} (rata-rata selama {jml_smt} semester, "
+              f"{sks_depan} SKS)")
 
 
 def huruf_minimal(ips_min):
-    pass
+    """Huruf dengan bobot terkecil yang masih >= ips_min."""
+    for huruf, bobot in sorted(BOBOT.items(), key=lambda x: x[1]):
+        if bobot >= ips_min:
+            return huruf
+    return None
 
 
 # ==================================================
 # VALIDASI DAN PENYIMPANAN DATA
 # ==================================================
 
-def matkul_valid(data):
-    pass
+def matkul_valid(m):
+    """Cek apakah satu data matkul dari file isinya benar.
+    'type(x) is int' dipakai supaya true/false di JSON tidak dianggap angka."""
+    return (
+        isinstance(m, dict)
+        and type(m.get("id")) is int and m["id"] >= 1
+        and type(m.get("semester")) is int and SEMESTER_MIN <= m["semester"] <= SEMESTER_MAX
+        and type(m.get("sks")) is int and SKS_MIN <= m["sks"] <= SKS_MAX
+        and m.get("nilai") in BOBOT
+        and isinstance(m.get("nama"), str) and rapikan_nama(m["nama"]) != ""
+    )
 
 
 def muat_data():
-    pass
+    """Baca nilai.json (design 4.2). Kalau belum ada, mulai dari data kosong.
+    Kalau rusak, mulai dari data kosong dan tandai supaya file lama dicadangkan
+    sebelum penyimpanan pertama. File lama tidak diubah di sini."""
+    if not FILE_DATA.exists():
+        return []
+    try:
+        with open(FILE_DATA, encoding="utf-8") as f:
+            isi = json.load(f)
+    # ValueError mencakup JSONDecodeError (bukan JSON) dan UnicodeDecodeError (bukan UTF-8)
+    except (ValueError, OSError):
+        isi = None
+    # File dianggap rusak kalau: bukan list, ada data tidak valid, atau ada id kembar
+    if (not isinstance(isi, list)
+            or not all(matkul_valid(m) for m in isi)
+            or len({m["id"] for m in isi}) < len(isi)):
+        keadaan["file_rusak"] = True
+        print("Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong.")
+        return []
+    # Simpan hanya 5 kunci yang dipakai, dengan nama yang sudah dirapikan
+    return [{"id": m["id"], "semester": m["semester"], "nama": rapikan_nama(m["nama"]),
+             "sks": m["sks"], "nilai": m["nilai"]} for m in isi]
+
+
+def nama_cadangan():
+    """nilai_rusak.json, atau nilai_rusak_<waktu>.json kalau sudah ada."""
+    kandidat = FOLDER / "nilai_rusak.json"
+    if not kandidat.exists():
+        return kandidat
+    waktu = datetime.now().strftime("%Y%m%d-%H%M%S")
+    kandidat = FOLDER / f"nilai_rusak_{waktu}.json"
+    ke = 2
+    while kandidat.exists():  # kalau di detik yang sama sudah ada juga
+        kandidat = FOLDER / f"nilai_rusak_{waktu}_{ke}.json"
+        ke += 1
+    return kandidat
 
 
 def simpan_data(data):
-    pass
+    """Tulis data ke nilai.json (design 4.1). Mengembalikan True kalau berhasil.
+    Data ditulis dulu ke file sementara, lalu os.replace() menggantikan nilai.json,
+    supaya nilai.json lama tidak rusak kalau penulisan terhenti di tengah jalan."""
+    # Cadangkan dulu file lama yang rusak, supaya isinya tidak hilang (design 4.2)
+    if keadaan["file_rusak"] and FILE_DATA.exists():
+        cadangan = nama_cadangan()
+        try:
+            shutil.copyfile(FILE_DATA, cadangan)
+        except OSError:
+            print("Gagal menyimpan data. Perubahan tidak disimpan, silakan coba lagi.")
+            return False
+        print("Data lama yang rusak sudah dicadangkan.")
+    keadaan["file_rusak"] = False
+
+    sementara = FOLDER / "nilai.json.tmp"
+    try:
+        with open(sementara, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        os.replace(sementara, FILE_DATA)
+    except OSError:
+        try:
+            sementara.unlink()
+        except OSError:
+            pass
+        print("Gagal menyimpan data. Perubahan tidak disimpan, silakan coba lagi.")
+        return False
+    return True
+
+
+def terapkan(data, data_baru):
+    """Simpan data_baru. Kalau berhasil, data di memori ikut diganti.
+    Kalau gagal, data di memori tetap versi terakhir yang tersimpan."""
+    if simpan_data(data_baru):
+        data[:] = data_baru  # ganti isi list yang sama, bukan membuat list baru
+        return True
+    return False
+
+
+# ==================================================
+# PENANGANAN ERROR TAK TERDUGA
+# ==================================================
+
+def catat_error():
+    """Tulis detail error (traceback) ke error.log dan kembalikan kode errornya.
+    Kode = waktu kejadian; kalau ada beberapa error di detik yang sama, diberi -2, -3, ..."""
+    kode = datetime.now().strftime("E%Y%m%d-%H%M%S")
+    jumlah_kode[kode] = jumlah_kode.get(kode, 0) + 1
+    if jumlah_kode[kode] > 1:
+        kode = f"{kode}-{jumlah_kode[kode]}"
+    try:
+        with open(FILE_LOG, "a", encoding="utf-8") as f:
+            f.write(f"--- {kode} ---\n")
+            f.write(traceback.format_exc() + "\n")
+    except OSError:
+        pass  # kalau log pun gagal ditulis, app tetap jalan
+    return kode
+
+
+def lapor_error():
+    """Tampilkan pesan untuk user, lengkap dengan kode error yang sama dengan di error.log."""
+    kode = catat_error()
+    print("Maaf, terjadi kesalahan. Data yang sudah tersimpan tetap aman.")
+    print(f"Silakan coba lagi. Kalau terus terjadi, kirim kode {kode} ke {KONTAK_PENGEMBANG}.")
 
 
 # ==================================================
 # PROGRAM UTAMA
 # ==================================================
 
-def main():
-    data = muat_data()
+# Nomor menu -> fungsi yang dijalankan.
+# Ditaruh di sini (setelah semua fungsi menu dibuat), karena Python membaca file
+# dari atas ke bawah: nama fungsi baru dikenal setelah baris "def"-nya dibaca.
+MENU = {
+    "1": menu_tambah,
+    "2": menu_lihat,
+    "3": menu_ubah,
+    "4": menu_hapus,
+    "5": menu_ips,
+    "6": menu_ipk,
+    "7": menu_target,
+}
 
+
+def jalankan(data):
+    """Loop menu utama. Pilihan 0 keluar, 1-7 menjalankan fungsi di MENU."""
     while True:
         print(TEKS_MENU)
-        pilihan = input("Pilih menu: ")
-
+        pilihan = input("Pilih menu: ").strip()
         if pilihan == "0":
-            print("Keluar.")
-            break
+            # Tidak perlu simpan lagi: setiap perubahan sudah langsung disimpan.
+            print("Keluar. Data sudah tersimpan.")
+            return
+        if pilihan not in MENU:
+            print("Pilihan tidak ada. Ketik angka 0-7.")
+            continue
+        try:
+            MENU[pilihan](data)
+        except Batal:
+            print("Dibatalkan, kembali ke menu.")
+        except EOFError:
+            raise  # Ctrl+D: keluar, bukan error tak terduga
+        except Exception:
+            lapor_error()  # jaring pengaman (design 4.3)
+
+
+def main():
+    try:
+        # Jaring pengaman juga melindungi saat memuat data (design 4.3)
+        try:
+            data = muat_data()
+        except Exception:
+            lapor_error()
+            data = []
+            keadaan["file_rusak"] = True  # jangan timpa file sebelum dicadangkan
+        jalankan(data)
+    except (KeyboardInterrupt, EOFError):  # Ctrl+C / Ctrl+D
+        print("\nKeluar. Data sudah tersimpan.")
 
 
 if __name__ == "__main__":
