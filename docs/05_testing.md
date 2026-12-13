@@ -1,4 +1,4 @@
-<img width="910" height="636" alt="image" src="https://github.com/user-attachments/assets/2a8496c8-ab52-4a23-82b9-14254f62fada" /># Testing: IPKalc
+# Testing: IPKalc
 
 ## Cara Testing
 
@@ -68,9 +68,9 @@ Penguji: Deborah
 | T23 | R3 | UC-03 | `4 → abc` | Harus berupa angka bulat, ditanya lagi |Matkul nomor abc tidak ditemukan, ditanya lagi| <img width="792" height="590" alt="image" src="https://github.com/user-attachments/assets/7a2856a1-a316-4db7-9698-397e7618653d" /> |
 | T24 | R3 | UC-03 | `4 → 5 → n` | Batal menghapus. Data tetap 7 matkul |Batal menghapus. Data tetap 7 matkul.| <img width="776" height="532" alt="image" src="https://github.com/user-attachments/assets/c58f40a4-a6c7-4abd-8489-4e3a79d32539" /> |
 | T25 | R3 | UC-03 | `4 → 5 → x` | Ketik y atau n, ditanya lagi | Ketik y atau n, lalu ditanya lagi| <img width="766" height="698" alt="image" src="https://github.com/user-attachments/assets/c21a41fc-20ba-4e0f-9013-89ca3590e5f7" /> |
-| T37 | R7 | — | Tambah data, pilih `0`, buka app lagi, pilih `2` | Data yang ditambahkan masih ada |Data yang ditambahkan masih tersimpan dan bisa dibuka kembali.|Pass|
-| T38 | R7 | — | Hapus `src/nilai.json`, buka app, pilih `2` | Belum ada mata kuliah. Tambahkan dulu lewat menu 1. App tidak error |Belum ada mata kuliah. Tambahkan dulu lewat menu 1.|Pass|
-| T39 | R7, NF1 | — | Isi `src/nilai.json` dengan `{rusak`, buka app | Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong. Isi file tidak berubah |Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong.|Pass|
+| T37 | R7 | — | Tambah data, pilih `0`, buka app lagi, pilih `2` | Data yang ditambahkan masih ada |Data yang ditambahkan masih tersimpan dan bisa dibuka kembali.| <img width="1086" height="1160" alt="image" src="https://github.com/user-attachments/assets/2953adfa-1dd0-42bb-8af7-2f721e469bd8" /> <img width="1048" height="1152" alt="image" src="https://github.com/user-attachments/assets/ade9c3b3-76af-4b0b-b2d6-8f6fe68f21a8" /> |
+| T38 | R7 | — | Hapus `src/nilai.json`, buka app, pilih `2` | Belum ada mata kuliah. Tambahkan dulu lewat menu 1. App tidak error |Belum ada mata kuliah. Tambahkan dulu lewat menu 1.| <img width="736" height="354" alt="image" src="https://github.com/user-attachments/assets/63b29823-c9d3-493e-8110-6e25089ea31d" /> <img width="678" height="866" alt="image" src="https://github.com/user-attachments/assets/b7b3af9f-62ed-4d9f-94c8-b880b989c9d8" /> |
+| T39 | R7, NF1 | — | Isi `src/nilai.json` dengan `{rusak`, buka app | Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong. Isi file tidak berubah |Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong.| <img width="1298" height="1578" alt="image" src="https://github.com/user-attachments/assets/bfaf0e32-0d8c-4b1b-b6ac-fa312254669f" /> |
 | T42 | NF1 | — | Pilih menu `8`, lalu `abc`, lalu Ctrl+C | Pilihan tidak ada. Ketik angka 0-7. (dua kali), lalu Keluar. Data sudah tersimpan. |Pilihan tidak ada. Ketik angka 0-7.|Pass|Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong.|Pass|
 | T44 | NF1 | — | Sementara tambahkan `raise ValueError("uji")` di baris pertama isi `menu_lihat`, jalankan app, pilih `2`. Hapus baris itu setelah selesai | Maaf, terjadi kesalahan. Data yang sudah tersimpan tetap aman. Kode error muncul, kode yang sama tercatat di `error.log`, lalu kembali ke menu |Maaf, terjadi kesalahan. Data yang sudah tersimpan tetap aman.
 Silakan coba lagi. Kalau terus terjadi, kirim kode E20261212-143750 ke 5025251072@student.its.ac.id. Data kode tersimpan di error.log|Pass|
