@@ -1,4 +1,4 @@
-# Testing: IPKalc
+<img width="910" height="636" alt="image" src="https://github.com/user-attachments/assets/2a8496c8-ab52-4a23-82b9-14254f62fada" /># Testing: IPKalc
 
 ## Cara Testing
 
@@ -32,7 +32,7 @@ Isi `src/nilai.json` untuk data awal:
 
 Untuk test "saat data kosong", hapus dulu `src/nilai.json`.
 
-## Temuan Sebelum Testing (review kode sprint 1)
+## Temuan Sebelum Testing (review kode sprint 1)1
 
 Saat kode sprint 1 di branch `docs/gadhiza-04-design` dicoba dijalankan pada 11 Desember 2026, aplikasi belum bisa dipakai:
 
@@ -50,13 +50,13 @@ Semua perbaikan ada di branch `fix/sprint1-code` (commit `5a9db98`). Test case d
 Penguji: Deborah 
 | ID | Req | UC | Input | Expected | Actual | Result |
 | -- | --- | -- | ----- | -------- | ------ | ------ |
-| T1 | R1 | UC-01 | `1 → 3 → Kimia Dasar → 2 → B` | Matkul 6 ditambahkan: Kimia Dasar (semester 3, 2 SKS, B) |Matkul 6 ditambahkan: Kimia Dasar (semester 3, 2 SKS, B)|Pass|
-| T2 | R1 | UC-01 | `1 → 0` | Harus antara 1 dan 14, ditanya lagi |Harus antara 1 dan 14, ditanya lagi|Pass|
-| T3 | R1 | UC-01 | `1 → abc` | Harus berupa angka bulat, ditanya lagi |Harus berupa angka bulat, ditanya lagi|Pass|
-| T4 | R1 | UC-01 | `1 → 3 → Fisika → 9` | Harus antara 1 dan 6, ditanya lagi |Harus antara 1 dan 6|Pass|
-| T5 | R1 | UC-01 | `1 → 3 → Basis Data → 2 → F` | Nilai harus salah satu dari: A, AB, B, BC, C, D, E | Nilai harus salah satu dari: A, AB, B, BC, C, D, E|Pass|
-| T6 | R1 | UC-01 | `1 → 3 → Basis Data → 2 → ab` | Diterima, tersimpan sebagai AB |Matkul 7 ditambahkan: Basis Data (semester 3, 2 SKS, AB)|Pass|
-| T7 | R1 | UC-01 | `1 → 1 → (Enter)` | Dibatalkan, kembali ke menu. Data tidak bertambah |Dibatalkan, kembali ke menu.|Pass|
+| T1 | R1 | UC-01 | `1 → 3 → Kimia Dasar → 2 → B` | Matkul 6 ditambahkan: Kimia Dasar (semester 3, 2 SKS, B) |Matkul 6 ditambahkan: Kimia Dasar (semester 3, 2 SKS, B)| <img width="910" height="636" alt="image" src="https://github.com/user-attachments/assets/78531d37-13de-4cb5-b2dd-fa6aca2305f8" /> |
+| T2 | R1 | UC-01 | `1 → 0` | Harus antara 1 dan 14, ditanya lagi |Harus antara 1 dan 14, ditanya lagi| <img width="814" height="544" alt="image" src="https://github.com/user-attachments/assets/df33f571-d06c-4754-9b3b-d41e8cc6f1f7" /> |
+| T3 | R1 | UC-01 | `1 → abc` | Harus berupa angka bulat, ditanya lagi |Harus berupa angka bulat, ditanya lagi| <img width="766" height="564" alt="image" src="https://github.com/user-attachments/assets/8bebc753-8523-4876-a107-447917f2a538" /> |
+| T4 | R1 | UC-01 | `1 → 3 → Fisika → 9` | Harus antara 1 dan 6, ditanya lagi |Harus antara 1 dan 6| <img width="808" height="648" alt="image" src="https://github.com/user-attachments/assets/f602539e-1476-4949-9feb-5910a1eb9137" /> |
+| T5 | R1 | UC-01 | `1 → 3 → Basis Data → 2 → F` | Nilai harus salah satu dari: A, AB, B, BC, C, D, E | Nilai harus salah satu dari: A, AB, B, BC, C, D, E| <img width="920" height="668" alt="image" src="https://github.com/user-attachments/assets/80b21673-12eb-4f06-99d1-3670c12ee374" /> |
+| T6 | R1 | UC-01 | `1 → 3 → Basis Data → 2 → ab` | Diterima, tersimpan sebagai AB |Matkul 7 ditambahkan: Basis Data (semester 3, 2 SKS, AB)| <img width="980" height="750" alt="image" src="https://github.com/user-attachments/assets/cca0626f-8191-4e90-947e-4fddc258ee32" /> |
+| T7 | R1 | UC-01 | `1 → 1 → (Enter)` | Dibatalkan, kembali ke menu. Data tidak bertambah |Dibatalkan, kembali ke menu.| <img width="798" height="662" alt="image" src="https://github.com/user-attachments/assets/13f3f709-0ff4-4522-af85-2a5d788861e3" /> |
 | T8 | R1 | UC-01 | `1 → 1 →` nama ` kalkulus   1` (spasi berlebih di awal, tengah, akhir) | Kalkulus 1 sudah ada di semester 1, nama ditanya lagi | Kalkulus 1 sudah ada di semester 1|Pass|
 | T9 | R1 | UC-01 | `1 → 2 → Kalkulus 1 → 3 → A` | Diterima, karena semesternya berbeda |Matkul 6 ditambahkan: Kalkulus 1 (semester 2, 3 SKS, A)|Pass|
 | T10 | R2 | UC-02 | `2 → (Enter)` | Tabel 8 matkul, Total: 8 matkul, 24 SKS |Total: 8 matkul, 24 SKS|Pass|
