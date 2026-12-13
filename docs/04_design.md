@@ -14,7 +14,7 @@ Aplikasi menggunakan menu bernomor. Mahasiswa mengetik nomor menu, lalu menjawab
 |  4 | Hapus mata kuliah   | Nomor, konfirmasi y/n                                       | UC-03    | R3, R7      |
 |  5 | Hitung IPS          | Semester                                                    | UC-04    | R4, NF4     |
 |  6 | Hitung IPK          | (tidak ada)                                                 | UC-05    | R5, NF4     |
-|  7 | Simulasi target IPK | Target, SKS per semester, jumlah semester                   | UC-06    | R6, NF4     |
+|  7 | Simulasi target IPK | Mode simulasi, target IPK, lalu SKS semester depan atau total SKS kelulusan                   | UC-06    | R6, NF4     |
 |  0 | Keluar              | (tidak ada)                                                 | –        | –           |
 
 R7 dikembangkan pada Sprint 1 sebagai mekanisme penyimpanan dan pemuatan data, kemudian digunakan kembali oleh UC-07 pada Sprint 2.
@@ -75,9 +75,10 @@ Setiap pertanyaan diulang sampai jawabannya valid. Spasi di awal dan akhir jawab
 | Nilai             | `Nilai (A/AB/B/BC/C/D/E): `    | Salah satu huruf pada skala nilai                                         | "Nilai harus salah satu dari: A, AB, B, BC, C, D, E"                                   |
 | Nomor mata kuliah | `Nomor matkul: `               | Bilangan bulat yang tersedia pada tabel saat itu                          | Bukan angka: "Harus berupa angka bulat". Tidak ada: "Matkul nomor 99 tidak ditemukan"  |
 | Konfirmasi        | Lihat UC-03 dan UC-07          | `y` atau `n`                                                              | "Ketik y atau n"                                                                       |
-| Target IPK        | `Target IPK (0-4): `           | Angka 0–4                                                                 | Bukan angka: "Harus berupa angka, contoh: 3.50". Di luar batas: "Harus antara 0 dan 4" |
-| SKS per semester  | `SKS per semester (1-30): `    | Bilangan bulat 1–30                                                       | Bukan angka: "Harus berupa angka bulat". Di luar batas: "Harus antara 1 dan 30"        |
-| Jumlah semester   | `Jumlah semester (1-14) [1]: ` | Bilangan bulat 1–14                                                       | Bukan angka: "Harus berupa angka bulat". Di luar batas: "Harus antara 1 dan 14"        |
+| Pilihan mode simulasi | `Pilih (1/2): ` | Bilangan bulat 1–2. 1 untuk target semester depan, 2 untuk target sampai lulus. | Pilihan tidak valid, ditanyakan kembali. |
+| Target IPK | `Target IPK (0-4): ` | Angka 0–4 | Bukan angka: "Harus berupa angka, contoh: 3.50". Di luar batas: "Harus antara 0 dan 4". |
+| SKS semester depan | `SKS semester depan (1-30): ` | Bilangan bulat sesuai batas SKS yang ditentukan. | Bukan angka: "Harus berupa angka bulat". Di luar batas: pesan sesuai rentang SKS. |
+| Total SKS kelulusan | `Total SKS untuk lulus (1-200) [144]: ` | Bilangan bulat 1–200 dan harus lebih besar daripada SKS yang sudah ditempuh. | Bukan angka: "Harus berupa angka bulat". Di luar batas: "Harus antara 1 dan 200". Jika tidak lebih besar dari SKS sekarang: "SKS kamu sudah mencapai total SKS lulus". |
 
 Ketentuan tambahan:
 
@@ -85,20 +86,25 @@ Ketentuan tambahan:
 - **Target IPK** menerima koma sebagai pemisah desimal. Input `3,6` dibaca sebagai 3.6.
 - **Konfirmasi** tidak membedakan huruf besar/kecil, jadi `Y` dan `N` juga diterima.
 - **Nama mata kuliah** disimpan setelah spasi berlebih di tengah nama dirapikan menjadi satu spasi. Pengecekan nama ganda tidak membedakan huruf besar/kecil dan mengabaikan spasi berlebih.
-- **SKS per semester** dibatasi 1–30 sebagai batas atas yang longgar untuk menolak input yang tidak masuk akal.
-- **Jumlah semester** untuk simulasi dibatasi 1–14. Jika dikosongkan, aplikasi menggunakan nilai default 1 semester.
+- Pilihan mode menggunakan angka 1 atau 2.
+- SKS semester depan hanya ditanyakan pada mode target semester depan.
+- Total SKS kelulusan hanya ditanyakan pada mode target sampai lulus.
+- Total SKS kelulusan menggunakan nilai default 144 apabila pengguna menekan Enter kosong.
 
 ### 2.2 Arti Enter Kosong
 
-| Pertanyaan                                                             | Enter kosong berarti                                 |
-| ---------------------------------------------------------------------- | ---------------------------------------------------- |
-| Pilih menu                                                             | Bukan pilihan: "Pilihan tidak ada. Ketik angka 0-7." |
-| Semua isian di menu 1 dan 5; target IPK dan SKS per semester di menu 7 | Batal: "Dibatalkan, kembali ke menu."                |
-| Semester di menu 2                                                     | Tampilkan semua semester                             |
-| Jumlah semester di menu 7                                              | 1 semester                                           |
-| Nomor mata kuliah di menu 3 dan 4                                      | Batal: "Dibatalkan, kembali ke menu."                |
-| Semester, nama, SKS, dan nilai baru di menu 3                          | Isi lama dipakai (tidak diubah)                      |
-| Konfirmasi y/n di menu 3 dan 4                                         | Batal: "Batal mengubah." atau "Batal menghapus."     |
+| Pertanyaan | Enter kosong berarti |
+|---|---|
+| Pilih menu | Bukan pilihan: "Pilihan tidak ada. Ketik angka 0-7." |
+| Semua isian di menu 1 dan 5 | Batal: "Dibatalkan, kembali ke menu." |
+| Pilihan mode simulasi di menu 7 | Batal: kembali ke menu utama. |
+| Target IPK di menu 7 | Batal: "Dibatalkan, kembali ke menu." |
+| SKS semester depan di menu 7 | Batal: "Dibatalkan, kembali ke menu." |
+| Total SKS kelulusan di menu 7 | Menggunakan nilai default 144 SKS. |
+| Semester di menu 2 | Tampilkan semua semester. |
+| Nomor mata kuliah di menu 3 dan 4 | Batal: "Dibatalkan, kembali ke menu." |
+| Semester, nama, SKS, dan nilai baru di menu 3 | Isi lama dipakai (tidak diubah). |
+| Konfirmasi y/n di menu 3 dan 4 | Batal: "Batal mengubah." atau "Batal menghapus." |
 
 ### 2.3 Isian pada Menu Ubah
 
@@ -147,35 +153,74 @@ Contoh dengan data awal pada use case:
 
 ### 3.3 Simulasi Target IPK
 
-IPS minimal dihitung dari IPK yang ingin dicapai setelah mahasiswa mengambil sejumlah SKS tambahan:
+## 3.3 Simulasi Target IPK
+
+Fitur simulasi target IPK digunakan untuk menghitung IPS minimum yang harus diperoleh mahasiswa agar mencapai target IPK kumulatif.
+
+Aplikasi menyediakan dua mode simulasi:
+
+**1. Target Semester Depan**
+
+Mahasiswa memasukkan target IPK yang ingin dicapai dan jumlah SKS yang akan diambil pada semester berikutnya.
+
+Pada mode ini, SKS yang masih akan ditempuh merupakan jumlah SKS yang direncanakan untuk semester berikutnya.
+
+**2. Target Sampai Lulus**
+
+Mahasiswa memasukkan target IPK yang ingin dicapai dan total SKS yang harus ditempuh untuk lulus.
+
+Jika pengguna menekan Enter kosong pada input total SKS kelulusan, aplikasi menggunakan nilai default 144 SKS.
+
+SKS yang masih harus ditempuh dihitung dengan rumus:
 
 $$
-SKS\_{depan} = SKS\_{per\ semester} \times jumlah\ semester
+SKS_{depan} = TotalSKS_{lulus} - SKS_{sekarang}
 $$
 
+Untuk kedua mode, IPS minimum dihitung menggunakan rumus:
+
 $$
-IPS\_{min} = \frac{target \times (SKS\_{sekarang} + SKS\_{depan}) - poin\_{sekarang}}{SKS\_{depan}}
+IPS_{min} =
+\frac{
+target \times (SKS_{sekarang} + SKS_{depan})
+- poin_{sekarang}
+}{
+SKS_{depan}
+}
 $$
 
 Keterangan:
 
-- $SKS\_{sekarang}$ dan $poin\_{sekarang}$ adalah total SKS dan total poin seluruh mata kuliah yang sudah tercatat.
-- $SKS\_{depan}$ merupakan total SKS yang direncanakan untuk seluruh semester mendatang.
-- Untuk lebih dari satu semester, $IPS\_{min}$ adalah rata-rata IPS yang perlu dicapai selama semester-semester tersebut.
+- $target$ adalah IPK kumulatif yang ingin dicapai mahasiswa.
+- $SKS_{sekarang}$ adalah total SKS dari seluruh mata kuliah yang sudah tercatat.
+- $poin_{sekarang}$ adalah total poin nilai yang sudah diperoleh, yaitu jumlah perkalian bobot nilai dengan SKS setiap mata kuliah.
+- $SKS_{depan}$ adalah total SKS yang masih harus ditempuh.
+- $TotalSKS_{lulus}$ adalah total SKS yang direncanakan untuk menyelesaikan perkuliahan.
+- $IPS_{min}$ adalah IPS rata-rata minimum yang harus dicapai pada SKS yang tersisa.
 
-$IPS\_{min}$ **dibulatkan ke atas** ke 2 desimal karena merupakan batas bawah. Jika 3.735 dibulatkan biasa menjadi 3.73, mahasiswa yang mendapat IPS 3.73 ternyata belum mencapai target.
+Pada mode target semester depan, $IPS_{min}$ merupakan IPS minimum yang harus dicapai pada semester berikutnya.
+
+Pada mode target sampai lulus, $IPS_{min}$ merupakan rata-rata IPS minimum yang harus dicapai selama seluruh semester yang tersisa hingga lulus.
+
+**Pembulatan**
+
+Nilai $IPS_{min}$ dibulatkan ke atas menjadi dua angka desimal karena merupakan batas minimum yang harus dicapai.
+
+Contohnya, 3.735 dibulatkan menjadi 3.74, bukan 3.73, agar nilai yang ditampilkan tidak berada di bawah kebutuhan sebenarnya.
 
 Untuk menghindari kesalahan presisi bilangan desimal komputer, perhitungan simulasi menggunakan tipe `Decimal` dari standard library Python. Pembulatan ke atas dilakukan menggunakan `ROUND_CEILING` pada dua angka desimal.
 
-Contoh penerapan:
+Contoh implementasi:
 
 ```python
 from decimal import Decimal, ROUND_CEILING
 
-ips_min = (
+poin_butuh = (
     target * Decimal(sks_sekarang + sks_depan)
     - poin_sekarang
-) / Decimal(sks_depan)
+)
+
+ips_min = poin_butuh / Decimal(sks_depan)
 
 ips_tampil = ips_min.quantize(
     Decimal("0.01"),

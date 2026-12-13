@@ -3,7 +3,7 @@ import os
 import shutil
 import traceback
 from datetime import datetime
-from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP,ROUND_FLOOR
 from pathlib import Path
 
 # ==================================================
@@ -30,6 +30,9 @@ SKS_MAX = 6
 SKS_RENCANA_MIN = 1
 SKS_RENCANA_MAX = 24
 
+SKS_LULUS_DEFAULT = 144
+SKS_LULUS_MAX = 200
+
 FOLDER = Path(__file__).parent
 FILE_DATA = FOLDER / "nilai.json"
 FILE_LOG = FOLDER / "error.log"
@@ -49,8 +52,9 @@ TEKS_MENU = """
 """
 
 # Keadaan yang perlu diingat selama app berjalan.
-# file_rusak = True artinya nilai.json lama rusak, jadi harus dicadangkan dulu sebelum ditimpa.
-keadaan = {"file_rusak": False}
+# file_rusak = True: nilai.json tidak bisa dibaca sama sekali, jadi seluruh file dicadangkan dulu sebelum ditimpa.
+# data_rusak: data yang dilewati saat dimuat. Hanya data ini yang dicadangkan ke nilai_rusak.json.
+keadaan = {"file_rusak": False, "data_rusak": []}
 
 # Untuk membuat kode error unik kalau ada beberapa error di detik yang sama.
 jumlah_kode = {}
@@ -353,38 +357,83 @@ def menu_ipk(data):
     print(f"IPK: {dua_desimal(ipk)} ({total_sks} SKS dari {jumlah_smt} semester)")
 
 
+def kombinasi_nilai(poin_butuh, sks_depan, maksimal=3):
+    """Contoh kombinasi nilai yang cukup untuk mencapai poin_butuh dalam sks_depan SKS.
+    Bentuknya selalu A + satu huruf lain. Dari huruf lain: x = SKS yang harus A,
+    dihitung dari 4x + bobot*(sks_depan - x) >= poin_butuh, x dibulatkan ke atas."""
+    hasil = []
+    for huruf in ["AB", "B", "BC", "C", "D", "E"]:
+        bobot = BOBOT[huruf]
+        x = ((poin_butuh - sks_depan * bobot) / (BOBOT["A"] - bobot)).to_integral_value(rounding=ROUND_CEILING)
+        x = max(int(x), 0)
+        if x == 0:
+            teks = f"{sks_depan} SKS {huruf}"
+        elif x >= sks_depan:
+            teks = f"{sks_depan} SKS A"
+        else:
+            teks = f"{x} SKS A + {sks_depan - x} SKS {huruf}"
+        if teks not in hasil:
+            hasil.append(teks)
+        if len(hasil) == maksimal:
+            break
+    return hasil
+
+def tampilkan_target(target, sks_sekarang, poin_sekarang, sks_depan, satu_semester):
+    """Hitung dan tampilkan hasil simulasi. sks_depan = SKS yang masih akan diambil."""
+    # Poin yang masih dibutuhkan supaya IPK akhir >= target (semua Decimal, tanpa pembulatan)
+    poin_butuh = target * (sks_sekarang + sks_depan) - poin_sekarang
+    ips_min = poin_butuh / sks_depan
+    # Dibulatkan KE ATAS karena ini batas bawah (3.735 -> 3.74, bukan 3.73)
+    tampil = ips_min.quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+
+    if ips_min > 4:
+        # IPK tertinggi yang mungkin = semua SKS ke depan mendapat A (bobot 4).
+        # Dibulatkan KE BAWAH supaya tidak menjanjikan lebih dari yang bisa dicapai.
+        ipk_maks = ((poin_sekarang + 4 * sks_depan) / (sks_sekarang + sks_depan)).quantize(
+            Decimal("0.01"), rounding=ROUND_FLOOR)
+        print(f"Target tidak bisa dicapai: butuh IPS {tampil}, padahal maksimal 4.00.")
+        print(f"IPK tertinggi yang bisa dicapai dengan {sks_depan} SKS: {ipk_maks} (jika semua nilai A).")
+        return
+    if ips_min <= 0:
+        print("Target sudah pasti tercapai, berapa pun nilai yang didapat nanti.")
+        return
+    if satu_semester:
+        print(f"Butuh IPS minimal {tampil} (semester depan, {sks_depan} SKS), "
+              f"minimal harus {huruf_minimal(ips_min)}")
+    else:
+        print(f"Butuh rata-rata IPS minimal {tampil} dari sisa {sks_depan} SKS sampai lulus.")
+    print("Contoh kombinasi nilai yang cukup:")
+    for baris in kombinasi_nilai(poin_butuh, sks_depan):
+        print(f"  - {baris}")
+
+
 def menu_target(data):
+    """Menu 7 / UC-06: simulasi target IPK (R6). Dua mode: semester depan atau sampai lulus."""
     if cek_data_kosong(data):
         return
     ipk, sks_sekarang, poin_sekarang = hitung_ip(data)
 
     print("\n-- Simulasi Target IPK --  (Enter kosong = batal)")
     print(f"IPK sekarang: {dua_desimal(ipk)} ({sks_sekarang} SKS)")
+    print("1. Target semester depan")
+    print("2. Target sampai lulus")
+    mode = tanya_int("Pilih (1/2): ", 1, 2)
     target = tanya_target("Target IPK (0-4): ")
-    sks_per_smt = tanya_int(f"SKS per semester ({SKS_RENCANA_MIN}-{SKS_RENCANA_MAX}): ",
-                            SKS_RENCANA_MIN, SKS_RENCANA_MAX)
-    try:
-        jml_smt = tanya_int(f"Jumlah semester ({SEMESTER_MIN}-{SEMESTER_MAX}) [1]: ",
-                            SEMESTER_MIN, SEMESTER_MAX)
-    except Batal:  # Enter kosong = 1 semester
-        jml_smt = 1
-    sks_depan = sks_per_smt * jml_smt
 
-    # Semua memakai Decimal. Kondisi dicek dengan nilai sebelum pembulatan.
-    ips_min = (target * (sks_sekarang + sks_depan) - poin_sekarang) / sks_depan
-    # Dibulatkan KE ATAS karena ini batas bawah (3.735 -> 3.74, bukan 3.73)
-    tampil = ips_min.quantize(Decimal("0.01"), rounding=ROUND_CEILING)
-
-    if ips_min > 4:
-        print(f"Target tidak bisa dicapai: butuh IPS {tampil}, padahal maksimal 4.00.")
-    elif ips_min <= 0:
-        print("Target sudah pasti tercapai, berapa pun nilai yang didapat nanti.")
-    elif jml_smt == 1:
-        print(f"Butuh IPS minimal {tampil} (semester depan, {sks_depan} SKS), "
-              f"minimal harus {huruf_minimal(ips_min)}")
+    if mode == 1:
+        sks_depan = tanya_int(f"SKS semester depan ({SKS_RENCANA_MIN}-{SKS_RENCANA_MAX}): ",
+                              SKS_RENCANA_MIN, SKS_RENCANA_MAX)
     else:
-        print(f"Butuh IPS minimal {tampil} (rata-rata selama {jml_smt} semester, "
-              f"{sks_depan} SKS)")
+        try:
+            total_lulus = tanya_int(f"Total SKS untuk lulus (1-{SKS_LULUS_MAX}) [{SKS_LULUS_DEFAULT}]: ",
+                                    1, SKS_LULUS_MAX)
+        except Batal:  # Enter kosong = pakai nilai bawaan
+            total_lulus = SKS_LULUS_DEFAULT
+        sks_depan = total_lulus - sks_sekarang
+        if sks_depan <= 0:
+            print(f"SKS kamu ({sks_sekarang}) sudah mencapai total SKS lulus ({total_lulus}).")
+            return
+    tampilkan_target(target, sks_sekarang, poin_sekarang, sks_depan, mode == 1)
 
 
 def huruf_minimal(ips_min):
@@ -414,8 +463,10 @@ def matkul_valid(m):
 
 def muat_data():
     """Baca nilai.json (design 4.2). Kalau belum ada, mulai dari data kosong.
-    Kalau rusak, mulai dari data kosong dan tandai supaya file lama dicadangkan
-    sebelum penyimpanan pertama. File lama tidak diubah di sini."""
+    Kalau seluruh file tidak bisa dibaca, mulai dari data kosong dan tandai
+    supaya seluruh file dicadangkan sebelum penyimpanan pertama.
+    Kalau hanya sebagian data yang rusak, data itu dilewati (dicatat di
+    keadaan["data_rusak"]) dan data lain tetap dimuat. File lama tidak diubah di sini."""
     if not FILE_DATA.exists():
         return []
     try:
@@ -424,16 +475,27 @@ def muat_data():
     # ValueError mencakup JSONDecodeError (bukan JSON) dan UnicodeDecodeError (bukan UTF-8)
     except (ValueError, OSError):
         isi = None
-    # File dianggap rusak kalau: bukan list, ada data tidak valid, atau ada id kembar
-    if (not isinstance(isi, list)
-            or not all(matkul_valid(m) for m in isi)
-            or len({m["id"] for m in isi}) < len(isi)):
+    # Bukan list: tidak ada data yang bisa dipisahkan, seluruh file dianggap rusak
+    if not isinstance(isi, list):
         keadaan["file_rusak"] = True
         print("Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong.")
         return []
-    # Simpan hanya 5 kunci yang dipakai, dengan nama yang sudah dirapikan
-    return [{"id": m["id"], "semester": m["semester"], "nama": rapikan_nama(m["nama"]),
-             "sks": m["sks"], "nilai": m["nilai"]} for m in isi]
+
+    data = []
+    id_terlihat = set()
+    for m in isi:
+        # id kembar: data pertama dipakai, data kedua dianggap rusak
+        if matkul_valid(m) and m["id"] not in id_terlihat:
+            id_terlihat.add(m["id"])
+            # Simpan hanya 5 kunci yang dipakai, dengan nama yang sudah dirapikan
+            data.append({"id": m["id"], "semester": m["semester"], "nama": rapikan_nama(m["nama"]),
+                         "sks": m["sks"], "nilai": m["nilai"]})
+        else:
+            keadaan["data_rusak"].append(m)
+
+    if keadaan["data_rusak"]:
+        print(f"Peringatan: {len(keadaan['data_rusak'])} data tersimpan tidak bisa dibaca dan dilewati.")
+    return data
 
 
 def nama_cadangan():
@@ -454,17 +516,28 @@ def simpan_data(data):
     """Tulis data ke nilai.json (design 4.1). Mengembalikan True kalau berhasil.
     Data ditulis dulu ke file sementara, lalu os.replace() menggantikan nilai.json,
     supaya nilai.json lama tidak rusak kalau penulisan terhenti di tengah jalan."""
-    # Cadangkan dulu file lama yang rusak, supaya isinya tidak hilang (design 4.2)
+       # Cadangkan dulu yang rusak, supaya isinya tidak hilang (design 4.2)
     if keadaan["file_rusak"] and FILE_DATA.exists():
+        # Seluruh file tidak terbaca: salin utuh
         cadangan = nama_cadangan()
         try:
             shutil.copyfile(FILE_DATA, cadangan)
         except OSError:
             print("Gagal menyimpan data. Perubahan tidak disimpan, silakan coba lagi.")
             return False
-        print("Data lama yang rusak sudah dicadangkan.")
+        print("Data yang rusak sudah dicadangkan.")
+    elif keadaan["data_rusak"]:
+        # Hanya sebagian data yang rusak: tulis data itu saja
+        cadangan = nama_cadangan()
+        try:
+            with open(cadangan, "w", encoding="utf-8") as f:
+                json.dump(keadaan["data_rusak"], f, indent=2, ensure_ascii=False)
+        except OSError:
+            print("Gagal menyimpan data. Perubahan tidak disimpan, silakan coba lagi.")
+            return False
+        print("Data yang rusak sudah dicadangkan.")
     keadaan["file_rusak"] = False
-
+    keadaan["data_rusak"] = []
     sementara = FOLDER / "nilai.json.tmp"
     try:
         with open(sementara, "w", encoding="utf-8") as f:
