@@ -19,23 +19,24 @@ Dokumen ini berisi delapan *functional requirements* (apa yang dilakukan aplikas
 
 Batasan yang berlaku:
 
-- Semester: 1–14.
-- SKS: 1–6.
-- Nilai huruf: A, AB, B, BC, C, D, E (skala ITS).
+- Semester mata kuliah: bilangan bulat 1–14.
+- SKS setiap mata kuliah: bilangan bulat 1–6.
+- Nilai huruf: A, AB, B, BC, C, D, E (skala ITS). Huruf kecil diterima dan disimpan sebagai huruf besar.
+- Target IPK simulasi: angka 0–4. Koma diterima sebagai pemisah desimal.
+- SKS semester depan untuk simulasi: bilangan bulat 1–24.
+- Total SKS kelulusan untuk simulasi: bilangan bulat 1–200 dan harus lebih besar daripada total SKS yang sudah ditempuh. Jika Enter kosong, aplikasi menggunakan nilai default 144 SKS.
 
-Nama mata kuliah dibandingkan tanpa membedakan huruf besar/kecil dan spasi berlebih. Jadi, "kalkulus 1" dianggap sama dengan "Kalkulus 1".
+Nama mata kuliah dibandingkan tanpa membedakan huruf besar/kecil dan spasi berlebih. Spasi di awal dan akhir dihapus, sedangkan beberapa spasi berurutan di tengah dirapikan menjadi satu spasi. Contohnya, "  kalkulus   1 " dianggap sama dengan "Kalkulus 1".
 
 Nama mata kuliah yang sama di semester berbeda tetap diperbolehkan.
 
 Cara aplikasi menangani input yang salah dijelaskan dalam use case dan test.
-
 ## 2. Non-Functional Requirements
+
 
 | ID | Non-Functional Requirement | Dicek oleh |
 |:---|:---|:---|
-| NF1 | App tidak pernah berhenti karena error, apa pun input user. Error yang belum diduga ditangkap, diberi kode, dan dicatat ke `error.log`. | Semua test input salah (misalnya T2–T5, T15, T18, T22, T23, T34), T43, T44 |
-| NF2 | Data tidak hilang walaupun app ditutup paksa (Ctrl+C). | T40 |
-| NF3 | App berjalan dengan Python 3.10 atau lebih baru tanpa install library tambahan. | T41 |
-| NF4 | IPS, IPK, dan hasil target selalu ditampilkan dengan 2 angka di belakang koma. | T26, T30, T31 |
-
-**Catatan:** Hindari NFR yang tidak bisa dicek, seperti "app mudah digunakan". Guide menyebut kalimat seperti itu terlalu samar.
+| NF1 | Aplikasi tetap berjalan ketika terjadi kesalahan input maupun error tak terduga. Kesalahan input ditangani dengan pesan validasi, sedangkan error tak terduga ditangkap, diberi kode, dicatat ke `error.log`, dan aplikasi kembali ke menu utama. | Semua test input salah (misalnya T2–T5, T15, T18, T22, T23, T34), T42, T44 |
+| NF2 | Data yang berhasil ditambahkan, diubah, atau dihapus disimpan ke `nilai.json` sebelum aplikasi menampilkan pesan keberhasilan, sehingga data tetap tersedia setelah aplikasi dihentikan dengan Ctrl+C dan dijalankan kembali. | T40 |
+| NF3 | Aplikasi dapat dijalankan menggunakan Python versi 3.10 atau lebih baru tanpa menginstal library pihak ketiga. | T41 |
+| NF4 | Nilai IPS, IPK, dan IPS minimum yang ditampilkan pada hasil simulasi target menggunakan dua angka di belakang koma. | T26, T30, T31 (Run 2) |

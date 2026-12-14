@@ -75,10 +75,10 @@ Setiap pertanyaan diulang sampai jawabannya valid. Spasi di awal dan akhir jawab
 | Nilai             | `Nilai (A/AB/B/BC/C/D/E): `    | Salah satu huruf pada skala nilai                                         | "Nilai harus salah satu dari: A, AB, B, BC, C, D, E"                                   |
 | Nomor mata kuliah | `Nomor matkul: `               | Bilangan bulat yang tersedia pada tabel saat itu                          | Bukan angka: "Harus berupa angka bulat". Tidak ada: "Matkul nomor 99 tidak ditemukan"  |
 | Konfirmasi        | Lihat UC-03 dan UC-07          | `y` atau `n`                                                              | "Ketik y atau n"                                                                       |
-| Pilihan mode simulasi | `Pilih (1/2): ` | Bilangan bulat 1–2. 1 untuk target semester depan, 2 untuk target sampai lulus. | Pilihan tidak valid, ditanyakan kembali. |
-| Target IPK | `Target IPK (0-4): ` | Angka 0–4 | Bukan angka: "Harus berupa angka, contoh: 3.50". Di luar batas: "Harus antara 0 dan 4". |
-| SKS semester depan | `SKS semester depan (1-30): ` | Bilangan bulat sesuai batas SKS yang ditentukan. | Bukan angka: "Harus berupa angka bulat". Di luar batas: pesan sesuai rentang SKS. |
-| Total SKS kelulusan | `Total SKS untuk lulus (1-200) [144]: ` | Bilangan bulat 1–200 dan harus lebih besar daripada SKS yang sudah ditempuh. | Bukan angka: "Harus berupa angka bulat". Di luar batas: "Harus antara 1 dan 200". Jika tidak lebih besar dari SKS sekarang: "SKS kamu sudah mencapai total SKS lulus". |
+| Pilihan mode simulasi | `Pilih (1/2): ` | Bilangan bulat 1–2. 1 untuk target semester depan, 2 untuk target sampai lulus. | Bukan angka: "Harus berupa angka bulat". Di luar batas: "Harus antara 1 dan 2". |
+| Target IPK | `Target IPK (0-4): ` | Angka 0–4. Koma diterima sebagai pemisah desimal. | Bukan angka: "Harus berupa angka, contoh: 3.50". Di luar batas: "Harus antara 0 dan 4". |
+| SKS semester depan | `SKS semester depan (1-24): ` | Bilangan bulat 1–24. | Bukan angka: "Harus berupa angka bulat". Di luar batas: "Harus antara 1 dan 24". |
+| Total SKS kelulusan | `Total SKS untuk lulus (1-200) [144]: ` | Bilangan bulat 1–200 dan harus lebih besar daripada SKS yang sudah ditempuh. Enter kosong menggunakan nilai default 144. | Bukan angka: "Harus berupa angka bulat". Di luar batas: "Harus antara 1 dan 200". Jika tidak lebih besar dari SKS sekarang, aplikasi menampilkan jumlah SKS saat ini dan total SKS kelulusan. |
 
 Ketentuan tambahan:
 
@@ -153,29 +153,31 @@ Contoh dengan data awal pada use case:
 
 ### 3.3 Simulasi Target IPK
 
-## 3.3 Simulasi Target IPK
-
 Fitur simulasi target IPK digunakan untuk menghitung IPS minimum yang harus diperoleh mahasiswa agar mencapai target IPK kumulatif.
 
 Aplikasi menyediakan dua mode simulasi:
 
 **1. Target Semester Depan**
 
-Mahasiswa memasukkan target IPK yang ingin dicapai dan jumlah SKS yang akan diambil pada semester berikutnya.
+Mahasiswa memasukkan target IPK yang ingin dicapai dan jumlah SKS yang akan diambil pada semester berikutnya. Jumlah SKS yang dimasukkan harus berada pada rentang 1–24 SKS.
 
-Pada mode ini, SKS yang masih akan ditempuh merupakan jumlah SKS yang direncanakan untuk semester berikutnya.
+Pada mode ini, IPS minimum merupakan IPS yang harus dicapai pada semester berikutnya agar IPK kumulatif mencapai target.
 
 **2. Target Sampai Lulus**
 
-Mahasiswa memasukkan target IPK yang ingin dicapai dan total SKS yang harus ditempuh untuk lulus.
+Mahasiswa memasukkan target IPK yang ingin dicapai dan total SKS yang direncanakan untuk menyelesaikan perkuliahan.
+
+Total SKS kelulusan harus berada pada rentang 1–200 SKS dan harus lebih besar daripada total SKS yang sudah ditempuh.
 
 Jika pengguna menekan Enter kosong pada input total SKS kelulusan, aplikasi menggunakan nilai default 144 SKS.
 
-SKS yang masih harus ditempuh dihitung dengan rumus:
+Jumlah SKS yang masih harus ditempuh dihitung menggunakan rumus:
 
 $$
 SKS_{depan} = TotalSKS_{lulus} - SKS_{sekarang}
 $$
+
+**Rumus Perhitungan**
 
 Untuk kedua mode, IPS minimum dihitung menggunakan rumus:
 
@@ -196,11 +198,11 @@ Keterangan:
 - $poin_{sekarang}$ adalah total poin nilai yang sudah diperoleh, yaitu jumlah perkalian bobot nilai dengan SKS setiap mata kuliah.
 - $SKS_{depan}$ adalah total SKS yang masih harus ditempuh.
 - $TotalSKS_{lulus}$ adalah total SKS yang direncanakan untuk menyelesaikan perkuliahan.
-- $IPS_{min}$ adalah IPS rata-rata minimum yang harus dicapai pada SKS yang tersisa.
+- $IPS_{min}$ adalah IPS minimum yang harus dicapai pada SKS yang tersisa.
 
 Pada mode target semester depan, $IPS_{min}$ merupakan IPS minimum yang harus dicapai pada semester berikutnya.
 
-Pada mode target sampai lulus, $IPS_{min}$ merupakan rata-rata IPS minimum yang harus dicapai selama seluruh semester yang tersisa hingga lulus.
+Pada mode target sampai lulus, $IPS_{min}$ merupakan rata-rata IPS minimum yang harus dicapai selama seluruh sisa masa perkuliahan.
 
 **Pembulatan**
 
@@ -208,48 +210,42 @@ Nilai $IPS_{min}$ dibulatkan ke atas menjadi dua angka desimal karena merupakan 
 
 Contohnya, 3.735 dibulatkan menjadi 3.74, bukan 3.73, agar nilai yang ditampilkan tidak berada di bawah kebutuhan sebenarnya.
 
-Untuk menghindari kesalahan presisi bilangan desimal komputer, perhitungan simulasi menggunakan tipe `Decimal` dari standard library Python. Pembulatan ke atas dilakukan menggunakan `ROUND_CEILING` pada dua angka desimal.
+Perhitungan simulasi menggunakan tipe `Decimal` dari standard library Python untuk menghindari kesalahan presisi bilangan desimal.
 
-Contoh implementasi:
+Pembulatan ke atas dilakukan menggunakan `ROUND_CEILING` pada dua angka desimal.
 
-```python
-from decimal import Decimal, ROUND_CEILING
+**Kondisi Hasil Simulasi**
 
-poin_butuh = (
-    target * Decimal(sks_sekarang + sks_depan)
-    - poin_sekarang
-)
+| Kondisi | Hasil yang Ditampilkan |
+|---|---|
+| $IPS_{min}$ > 4 | Target tidak bisa dicapai. Aplikasi menampilkan IPS yang dibutuhkan dan IPK tertinggi yang masih mungkin dicapai. |
+| $IPS_{min}$ ≤ 0 | "Target sudah pasti tercapai, berapa pun nilai yang didapat nanti." |
+| $0 < IPS_{min} \leq 4$ pada mode semester depan | IPS minimal, jumlah SKS semester depan, huruf minimal, dan contoh kombinasi nilai. |
+| $0 < IPS_{min} \leq 4$ pada mode sampai lulus | Rata-rata IPS minimal dari seluruh sisa SKS dan contoh kombinasi nilai. |
 
-ips_min = poin_butuh / Decimal(sks_depan)
+**Huruf Minimal**
 
-ips_tampil = ips_min.quantize(
-    Decimal("0.01"),
-    rounding=ROUND_CEILING
-)
-```
+Huruf minimal hanya ditampilkan pada mode target semester depan.
 
-Nilai `target` dan `poin_sekarang` juga harus direpresentasikan sebagai `Decimal` sejak awal perhitungan agar tidak membawa galat dari tipe `float`.
+Huruf minimal merupakan huruf dengan bobot terkecil yang masih lebih besar atau sama dengan nilai $IPS_{min}$ sebelum pembulatan tampilan.
 
-Kondisi target tidak tercapai atau sudah tercapai diperiksa menggunakan nilai `IPS_min` sebelum pembulatan tampilan.
+Contohnya, jika IPS minimum adalah 3.735, aplikasi menampilkan huruf A karena bobot AB (3.5) masih berada di bawah kebutuhan tersebut.
 
-Hasil simulasi ditentukan sebagai berikut:
+Huruf ini menunjukkan nilai aman apabila seluruh mata kuliah semester depan memperoleh huruf yang sama.
 
-| Kondisi               | Yang ditampilkan                                                    |
-| --------------------- | ------------------------------------------------------------------- |
-| $IPS\_{min}$ > 4      | "Target tidak bisa dicapai: butuh IPS 4.29, padahal maksimal 4.00." |
-| $IPS\_{min}$ ≤ 0      | "Target sudah pasti tercapai, berapa pun nilai yang didapat nanti." |
-| 1 semester            | "Butuh IPS minimal 3.74 (semester depan, 20 SKS), minimal harus A"  |
-| Lebih dari 1 semester | "Butuh IPS minimal 4.00 (rata-rata selama 4 semester, 80 SKS)"      |
+**Contoh Perhitungan**
 
-**Huruf minimal** hanya ditampilkan untuk simulasi satu semester. Huruf minimal adalah huruf dengan bobot terkecil yang masih lebih besar atau sama dengan nilai $IPS\_{min}$ sebelum pembulatan tampilan. Contohnya, IPS minimal 3.74 membutuhkan huruf A, karena bobot AB (3.5) masih di bawah 3.74. Huruf ini berarti nilai yang aman jika semua mata kuliah semester depan mendapat huruf yang sama.
+Dengan data awal pada use case:
 
-Contoh dengan data awal (IPK 3.44, 17 SKS, 58.5 poin):
+- Total SKS: 17
+- Total poin: 58.5
+- IPK: 3.44
 
-| Target | SKS per semester | Jumlah semester | Perhitungan                      | Hasil              |
-| -----: | ---------------: | --------------: | -------------------------------- | ------------------ |
-|   3.60 |               20 |               1 | (3.60 × 37 − 58.5) ÷ 20 = 3.735  | 3.74, minimal A    |
-|   3.90 |               20 |               1 | (3.90 × 37 − 58.5) ÷ 20 = 4.29   | Tidak bisa dicapai |
-|   3.90 |               20 |               4 | (3.90 × 97 − 58.5) ÷ 80 = 3.9975 | 4.00 rata-rata     |
+| Mode | Target | Input SKS | Perhitungan | Hasil |
+|---|---:|---:|---|---|
+| Semester depan | 3.60 | 20 SKS | (3.60 × 37 − 58.5) ÷ 20 = 3.735 | 3.74, minimal A |
+| Semester depan | 3.90 | 20 SKS | (3.90 × 37 − 58.5) ÷ 20 = 4.29 | Tidak bisa dicapai |
+| Sampai lulus | 3.90 | Total 97 SKS, sisa 80 SKS | (3.90 × 97 − 58.5) ÷ 80 = 3.9975 | 4.00 rata-rata |
 
 ## 4. Penanganan Error
 
@@ -272,13 +268,13 @@ Untuk mendukung NF2, setiap perubahan data yang berhasil harus disimpan sebelum 
 
 Penyimpanan menggunakan file sementara pada direktori yang sama dengan `nilai.json`. Setelah penulisan data ke file sementara berhasil diselesaikan, file tersebut menggantikan `nilai.json` menggunakan `os.replace()` dari standard library Python.
 
-Jika penyimpanan gagal, aplikasi menampilkan "Gagal menyimpan ke nilai.json. Perubahan tidak disimpan." Perubahan tidak boleh dilaporkan sebagai berhasil dan data terakhir yang berhasil disimpan harus tetap dipertahankan.
+Jika pencadangan data rusak gagal atau proses penulisan file sementara maupun penggantian `nilai.json` gagal, aplikasi menampilkan pesan:
 
-Jika pencadangan file nilai.json yang rusak gagal, aplikasi menampilkan "Gagal mencadangkan nilai.json yang rusak. Perubahan tidak disimpan." File lama tidak boleh ditimpa.
+"Gagal menyimpan data. Perubahan tidak disimpan, silakan coba lagi."
 
-Dengan mekanisme ini, jika proses penulisan file sementara gagal atau terhenti sebelum penggantian selesai, file `nilai.json` sebelumnya tetap tersedia dan tidak tertimpa oleh file yang belum selesai ditulis.
+Perubahan tidak boleh dilaporkan sebagai berhasil dan data terakhir yang berhasil disimpan harus tetap dipertahankan.
 
-Jika penyimpanan gagal, perubahan tidak boleh dilaporkan sebagai berhasil. Aplikasi harus mempertahankan data terakhir yang berhasil disimpan.
+Dengan mekanisme file sementara dan `os.replace()`, file `nilai.json` sebelumnya tidak tertimpa oleh file sementara yang belum selesai ditulis.
 
 Ctrl+C ditangani secara terpisah menggunakan `KeyboardInterrupt`, bukan dianggap sebagai error tak terduga yang perlu dicatat ke `error.log`.
 
@@ -286,16 +282,39 @@ Ctrl+C ditangani secara terpisah menggunakan `KeyboardInterrupt`, bukan dianggap
 
 Jika `nilai.json` belum tersedia saat aplikasi dibuka, aplikasi dimulai dengan data kosong.
 
-Jika `nilai.json` tidak bisa dibaca karena format JSON rusak atau file bukan teks UTF-8 yang valid, aplikasi menampilkan "Peringatan: nilai.json tidak bisa dibaca, mulai dengan data kosong." dan file tersebut tidak diubah selama proses pemuatan.
+Jika `nilai.json` tidak bisa dibaca sama sekali, misalnya karena format JSON rusak, file bukan teks UTF-8 yang valid, atau isinya bukan daftar mata kuliah, aplikasi menampilkan:
 
-Agar isi file lama tidak hilang, sebelum penyimpanan pertama setelah kondisi ini, file lama diganti namanya menjadi `nilai_rusak.json`, lalu aplikasi menampilkan "File lama yang rusak disimpan sebagai nilai_rusak.json."
+"Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong."
 
-Jika `nilai_rusak.json` sudah ada, file lama tidak langsung ditimpa. Aplikasi menggunakan nama cadangan dengan tambahan waktu kejadian agar salinan sebelumnya tetap tersedia.
+File lama tidak langsung diubah saat proses pemuatan data.
 
-Setelah file lama berhasil dicadangkan, data baru disimpan ke `nilai.json` seperti biasa. Jika proses pencadangan gagal, aplikasi tidak boleh langsung menimpa file lama yang rusak.
+Sebelum penyimpanan pertama setelah kondisi tersebut, seluruh isi file lama disalin ke file cadangan `nilai_rusak.json`. Setelah pencadangan berhasil, aplikasi menampilkan:
 
-Jika file JSON dapat dibaca, tetapi terdapat beberapa data mata kuliah yang tidak valid, aplikasi melewati data yang rusak dan tetap memuat data yang valid. Contohnya adalah data tanpa ID, ID duplikat, atau SKS di luar rentang yang ditentukan. Aplikasi menampilkan peringatan sesuai jumlah data yang dilewati, misalnya "Peringatan: 2 data rusak di nilai.json dilewati
+"Data yang rusak sudah dicadangkan."
 
+Jika `nilai_rusak.json` sudah tersedia, aplikasi menggunakan nama cadangan dengan tambahan waktu kejadian agar file cadangan sebelumnya tidak tertimpa.
+
+Jika file JSON dapat dibaca sebagai daftar, tetapi terdapat beberapa data mata kuliah yang tidak valid, aplikasi hanya melewati data yang rusak dan tetap memuat data yang valid.
+
+Contoh data yang dianggap tidak valid meliputi:
+- Data bukan berbentuk objek/dictionary.
+- ID tidak tersedia, bukan bilangan bulat positif, atau merupakan ID duplikat.
+- Semester berada di luar rentang 1–14.
+- SKS berada di luar rentang 1–6.
+- Nilai huruf tidak termasuk A, AB, B, BC, C, D, atau E.
+- Nama mata kuliah kosong atau bukan teks.
+
+Jika terdapat data yang dilewati, aplikasi menampilkan:
+
+"Peringatan: N data tersimpan tidak bisa dibaca dan dilewati."
+
+Nilai N merupakan jumlah data yang dilewati.
+
+Untuk ID duplikat, data pertama yang valid digunakan, sedangkan data berikutnya dianggap rusak.
+
+Sebelum penyimpanan pertama setelah pemuatan data tersebut, hanya data yang dilewati yang ditulis ke file cadangan. Data valid tetap dipertahankan dalam `nilai.json`.
+
+Jika proses pencadangan gagal, aplikasi tidak melanjutkan penyimpanan data baru dan menampilkan pesan kegagalan penyimpanan.
 ### 4.3 Error Tak Terduga
 
 Error yang lolos dari penanganan di atas ditangkap oleh jaring pengaman menggunakan `Exception`. Jaring pengaman mencakup proses inisialisasi aplikasi, termasuk pemuatan data, serta loop menu utama.
@@ -319,7 +338,7 @@ TypeError: ...
 ```
 
 - **Kode error** dibuat dari waktu kejadian dengan format `E` + tahun, bulan, tanggal, lalu jam, menit, detik (`E%Y%m%d-%H%M%S`). Jika beberapa error terjadi dalam detik yang sama, kode perlu diberi pembeda agar catatannya tidak tertukar.
-- **`<KONTAK_PENGEMBANG>`** adalah konstanta berisi email kampus Deborah dan Gadhiza, karena mahasiswa tidak dapat membuka `error.log` dan belum tentu mengetahui pengembangnya.
+- **`<KONTAK_PENGEMBANG>`** adalah konstanta berisi email pengembang, karena mahasiswa tidak dapat membuka `error.log` dan belum tentu mengetahui pengembangnya.
 - **`error.log`** tidak ikut di-commit ke repository.
 - Error yang sudah ditangani secara khusus, seperti input tidak valid, tidak perlu dicatat sebagai error tak terduga.
 - `KeyboardInterrupt` ditangani secara terpisah sebagai proses keluar aplikasi dan tidak dicatat sebagai error tak terduga.
@@ -344,26 +363,30 @@ Semua jalur kembali ke menu utama, kecuali ketika pengguna memilih menu 0, menek
 
 ## Struktur Kode (`src/ipkalc.py`)
 
-| Fungsi | Tugas | Req |
-| :--- | :--- | :--- |
-| `BOBOT`, `FILE_DATA`, `FILE_LOG`, `KONTAK_PENGEMBANG`, `TEKS_MENU` | Konstanta di bagian atas file | — |
-| `tanya`, `tanya_int`, `tanya_float`, `tanya_nilai`, `tanya_ya_tidak` | Bertanya ke user sampai jawabannya valid; Enter kosong melempar `Batal` | Semua |
-| `tanya_atau_tetap` | Versi menu Ubah: Enter kosong berarti nilai lama dipakai | R8 |
-| `rapikan_nama`, `cari_duplikat` | Membuang spasi berlebih dan mencari nama yang sama di semester yang sama | R1, R8 |
-| `pilih_matkul` | Menanyakan nomor sampai mata kuliahnya ditemukan | R3, R8 |
-| `menu_tambah` | Menanyakan isian dan menambah mata kuliah | R1 |
-| `menu_lihat`, `cetak_tabel` | Menampilkan tabel mata kuliah | R2 |
-| `menu_ubah` | Mengubah data setelah ringkasan perubahan dan konfirmasi | R8 |
-| `menu_hapus` | Menghapus mata kuliah setelah konfirmasi | R3 |
-| `hitung_ip` | Rumus inti IP; mengembalikan `None` kalau data kosong | R4, R5, R6 |
-| `menu_ips` | Menampilkan IPS satu semester | R4 |
-| `menu_ipk` | Menampilkan IPK | R5 |
-| `menu_target`, `huruf_minimal` | Menghitung dan menampilkan IPS minimal | R6 |
-| `muat_data`, `simpan_data`, `matkul_valid` | Membaca dan menulis `nilai.json`, termasuk file yang hilang atau rusak | R7 |
-| `catat_error` | Membuat kode error dan menulis traceback ke `error.log` | NF1 |
-| `main` | 	Menampilkan menu, menjalankan pilihan, menangkap Batal, Ctrl+C, Ctrl+D, dan error tak terduga | NF1 |
+## Struktur Kode (`src/ipkalc.py`)
 
-Kalau design berubah saat coding, file ini ikut diperbarui di commit yang sama.
+| Fungsi / Variabel | Tugas | Req |
+| :--- | :--- | :--- |
+| `BOBOT`, `SEMESTER_MIN`, `SEMESTER_MAX`, `SKS_MIN`, `SKS_MAX`, `SKS_RENCANA_MIN`, `SKS_RENCANA_MAX`, `SKS_LULUS_DEFAULT`, `SKS_LULUS_MAX` | Konstanta batas input dan bobot nilai | R1, R4, R5, R6 |
+| `FILE_DATA`, `FILE_LOG`, `FOLDER`, `KONTAK_PENGEMBANG`, `TEKS_MENU` | Konstanta lokasi file, kontak pengembang, dan teks menu | R7, NF1 |
+| `keadaan`, `jumlah_kode` | Menyimpan status data rusak dan jumlah kode error dalam satu detik | R7, NF1 |
+| `Batal` | Exception khusus untuk menangani pembatalan input menggunakan Enter kosong | Semua |
+| `tanya`, `tanya_int`, `tanya_target`, `tanya_nilai`, `tanya_ya_tidak` | Meminta input dan melakukan validasi sesuai jenis isian | Semua |
+| `tanya_atau_tetap` | Menangani input kosong pada menu ubah dengan mempertahankan nilai lama | R8 |
+| `urutkan`, `rapikan_nama`, `dua_desimal`, `cari_duplikat`, `nomor_dari` | Fungsi pembantu untuk pengurutan, perapian nama, pembulatan, pengecekan duplikat, dan pencarian nomor mata kuliah | R1, R2, R3, R8, NF4 |
+| `cetak_tabel`, `pilih_matkul`, `cek_data_kosong` | Menampilkan tabel, memilih mata kuliah, dan memeriksa data kosong | R2, R3, R8 |
+| `menu_tambah` | Menambahkan mata kuliah | R1, R7 |
+| `menu_lihat`, `cetak_tabel` | Menampilkan daftar mata kuliah | R2 |
+| `menu_ubah` | Mengubah data mata kuliah setelah ringkasan perubahan dan konfirmasi | R8, R7 |
+| `menu_hapus` | Menghapus mata kuliah setelah konfirmasi | R3, R7 |
+| `hitung_ip` | Menghitung IPS atau IPK berdasarkan total poin dan SKS | R4, R5, R6 |
+| `menu_ips` | Menampilkan IPS satu semester | R4, NF4 |
+| `menu_ipk` | Menampilkan IPK kumulatif | R5, NF4 |
+| `kombinasi_nilai`, `tampilkan_target`, `menu_target`, `huruf_minimal` | Menghitung dan menampilkan simulasi target IPK, kombinasi nilai, dan huruf minimal | R6, NF4 |
+| `matkul_valid`, `muat_data`, `nama_cadangan`, `simpan_data`, `terapkan` | Memvalidasi, membaca, mencadangkan, dan menyimpan data mata kuliah | R7 |
+| `catat_error`, `lapor_error` | Membuat kode error, mencatat traceback, dan menampilkan pesan error kepada pengguna | NF1 |
+| `jalankan` | Menampilkan loop menu, menjalankan fitur, menangkap `Batal` dan error tak terduga, serta meneruskan `EOFError` untuk ditangani oleh `main` | NF1 |
+| `main` | Memuat data, menangani error saat inisialisasi, serta menangani Ctrl+C dan Ctrl+D sebagai proses keluar normal | NF1, NF2 |
 
 ## Format Data (`nilai.json`)
 
