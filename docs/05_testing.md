@@ -83,6 +83,36 @@ Silakan coba lagi. Kalau terus terjadi, kirim kode E20261212-143750 ke 502525107
 Catatan Masukkan:
 Seharusnya ketika user ingin memasukkan/mengedit matkul yang sebelumnya sudah ada, yang masuk ke nilai_rusak.json hanya matkul bersangkutan, bukan seluruh data yang ada (perbaikan di design dan use case, baru terpikirkan sekarang).
 
+## Sprint 2 — Test Cases (Run 1)
+
+**Penguji:** Deborah menguji fitur Gadhiza (ubah, IPS), Gadhiza menguji fitur Deborah (IPK, target).
+Pada proses pengerjaan, terdapat perubahan lanjutan yang terlanjur digabungkan sebelum pengujian Sprint 2 Run 1 didokumentasikan. Karena itu, untuk memastikan hasil pengujian sesuai dengan implementasi pada tahap tersebut, pengujian dilakukan kembali menggunakan versi kode sebelum perubahan lanjutan dimasukkan.
+
+Dengan begitu, hasil testing tetap mengacu pada versi implementasi yang sesuai dengan Sprint 2 Run 1, bukan pada kode yang sudah mengalami perubahan berikutnya.
+
+
+| ID | Req | UC | Input | Expected | Actual | Result |
+|:---|:---|:---|:---|:---|:---|:---|
+| T14 | R8 | UC-07 | `3 → 5 → (Enter) → (Enter) → (Enter) → B → y` | Perubahan: Nilai BC → B, lalu Matkul 5 diubah: Aljabar Linear (semester 2, 3 SKS, B). |Perubahan: Nilai BC → B, lalu Matkul 5 diubah: Aljabar Linear (semester 2, 3 SKS, B).|Pass|
+| T15 | R8 | UC-07 | `3 → 99` | Matkul nomor 99 tidak ditemukan, ditanya lagi. | Matkul nomor 99 tidak ditemukan, ditanya lagi.|Pass|
+| T16 | R8 | UC-07 | `3 → 1 →` lalu `(Enter)` empat kali | Tidak ada perubahan. |Tidak ada perubahan. |Pass|
+| T17 | R8 | UC-07 | `3 → 5 → 1 → Kalkulus 1 → (Enter) → (Enter)` | Gagal: Kalkulus 1 sudah ada di semester 1. Tidak ada yang diubah. |Gagal: Kalkulus 1 sudah ada di semester 1. Tidak ada yang diubah.|Pass|
+| T18 | R8 | UC-07 | `3 → 5 → (Enter) → (Enter) → 9` | Harus antara 1 dan 6, ditanya lagi. |Harus antara 1 dan 6, ditanya lagi.|Pass|
+| T19 | R8 | UC-07 | `3 → 5 → (Enter) → (Enter) → (Enter) → A → n` | Batal mengubah. Data tetap. |Batal mengubah. Data tetap.|Pass|
+| T20 | R8 | UC-07 | `3` saat data kosong | Belum ada mata kuliah. Tambahkan dulu lewat menu 1. |Belum ada mata kuliah. Tambahkan dulu lewat menu 1.|Pass|
+| T26 | R4, NF4 | UC-04 | `5 → 1` | IPS semester 1: 3.50 (10 SKS). |IPS semester 1: 3.50 (10 SKS).|Pass|
+| T27 | R4, NF4 | UC-04 | `5 → 2` | IPS semester 2: 3.57 (7 SKS). |IPS semester 2: 3.57 (7 SKS).|Pass|
+| T28 | R4 | UC-04 | `5 → 5` | Tidak ada data di semester 5. |Tidak ada data di semester 5.|Pass|
+| T29 | R5 | UC-05 | `6` saat data kosong | Belum ada mata kuliah. Tambahkan dulu lewat menu 1. |Belum ada mata kuliah. Tambahkan dulu lewat menu 1. |Pass|
+| T30 | R5, NF4 | UC-05 | `6` | IPK: 3.53 (17 SKS dari 2 semester). |IPK: 3.53 (17 SKS dari 2 semester).|Pass|
+| T31 | R6, NF4 | UC-06 | `7 → 3.6 → 20→ 1 ` | Butuh IPS minimal 3.66 (semester depan, 20 SKS), minimal harus A. |Butuh IPS minimal 3.66 (semester depan, 20 SKS), minimal harus A.|Pass|
+| T32 | R6 | UC-06 | `7  → 3.9 → 20 → 1` | Target tidak bisa dicapai: butuh IPS 4.22, padahal maksimal 4.00. |Target tidak bisa dicapai: butuh IPS 4.22, padahal maksimal 4.00.|Pass|
+| T33 | R6 | UC-06 | `7  → 3.9 → 20 → 12` | Butuh IPS minimal 3.93 (rata-rata selama 12 semester, 240 SKS) |Butuh IPS minimal 3.93 (rata-rata selama 12 semester, 240 SKS)| Pass|
+| T34 | R6 | UC-06 | `7 → 5` | Harus antara 0 dan 4, ditanya lagi. |Harus antara 0 dan 4, ditanya lagi|Pass|
+| T35 | R6 | UC-06 | `7` saat data kosong | Belum ada mata kuliah. Tambahkan dulu lewat menu 1. |Belum ada mata kuliah. Tambahkan dulu lewat menu 1.|Pass|
+| T36 | R6 | UC-06 | `7 → 3,6 → 20 → 1 ` | Diterima sebagai 3.6, hasil sama dengan T31. | Diterima sebagai 3.6, hasil sama dengan T31.|Pass|
+| T40 | NF2 | — | `1 → 3 → Kimia → 2 → C`, lalu Ctrl+C. Buka aplikasi lagi, pilih `6`. | IPK: 3.37 (19 SKS dari 3 semester). |IPK: 3.37 (19 SKS dari 3 semester).|Pass|
+
 Catatan diterima. (13 Desember 2026 dengan persetujuan Gadhiza. Perubahan tertampil di bawah)
 
 
