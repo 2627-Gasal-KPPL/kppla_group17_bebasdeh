@@ -62,10 +62,10 @@ Setelah menampilkan pesan tersebut, aplikasi kembali ke menu utama.
 ### 3.4 Penyimpanan dan Pemuatan Data (R7)
 
 - Saat aplikasi dibuka, data dimuat dari `nilai.json`. Jika file belum ada, aplikasi dimulai dengan data kosong.
-- Jika `nilai.json` rusak, tidak bisa dibaca, atau berisi data yang tidak valid, aplikasi menampilkan "Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong."
+- Jika `nilai.json` tidak bisa dibaca sama sekali (bukan format JSON, bukan teks UTF-8, atau isinya bukan daftar mata kuliah), aplikasi menampilkan "Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong."
+- Jika `nilai.json` bisa dibaca tetapi sebagian datanya tidak valid (misalnya SKS di luar rentang 1–6, atau id kembar), hanya data itu yang dilewati dan data lainnya tetap dimuat. Aplikasi menampilkan "Peringatan: N data tersimpan tidak bisa dibaca dan dilewati." dengan N sebagai jumlah data yang dilewati. Untuk id kembar, data pertama dipakai dan data kedua dianggap rusak.
 - Data disimpan setiap kali mahasiswa berhasil menambah, mengubah, atau menghapus mata kuliah, sehingga perubahan tidak hilang walaupun aplikasi ditutup paksa.
-- Jika perubahan dibatalkan atau tidak menghasilkan perubahan data, aplikasi tidak melakukan penyimpanan ulang.
-- Sebelum penyimpanan pertama, file lama yang rusak disalin ke `nilai_rusak.json` dan aplikasi menampilkan "Data lama yang rusak sudah dicadangkan."
+- Sebelum penyimpanan pertama, bagian yang rusak dicadangkan ke `nilai_rusak.json` dan aplikasi menampilkan "Data yang rusak sudah dicadangkan." Jika `nilai.json` tidak bisa dibaca sama sekali, seluruh isi file disalin. Jika hanya sebagian data yang rusak, hanya data yang dilewati yang ditulis ke cadangan.
 - Jika penyimpanan gagal, aplikasi menampilkan "Gagal menyimpan data. Perubahan tidak disimpan, silakan coba lagi." dan data sebelumnya tetap dipertahankan.
 
 
@@ -229,24 +229,43 @@ Jika hanya satu semester yang ditampilkan, kolom No tetap memakai nomor dari tab
 
 1. Mahasiswa memilih menu `7`.
 2. Aplikasi menampilkan IPK sekarang.
-3. Aplikasi menanyakan target IPK, rencana SKS per semester, dan jumlah semester (Enter kosong = 1).
-4. Aplikasi menampilkan IPS minimal yang dibulatkan ke atas ke 2 desimal. Untuk simulasi satu semester, aplikasi juga menampilkan huruf minimal yang harus didapat. Contohnya:
-   - Target 3.6, 20 SKS, 1 semester: "Butuh IPS minimal 3.74 (semester depan, 20 SKS), minimal harus A".
-   - Target 3.9, 20 SKS, 4 semester: "Butuh IPS minimal 4.00 (rata-rata selama 4 semester, 80 SKS)".
+3. Aplikasi menanyakan pilihan menu menghitung target IPK, 'Target semester depan' atau 'Target sampai lulus'
+4. Untuk menu 'Target semester depan', pengguna memasukkan target ipk pada semester depan serta SKS yang akan diambil di semester depan. Sedangkan untuk menu 'Target sampai lulus', pengguna memasukkan target ipk hingga lulus serta total SKS yang ditempuh (atau akan ditempuh) selama masa perkuliahan.
+4. Aplikasi menampilkan IPS minimal yang dibulatkan ke atas ke 2 desimal. Aplikasi juga menampilkan kombinasi huruf minimal yang harus didapat untuk mencapai IPK. Contohnya:
+- Menu 'Target semester depan':
+
+Target IPK (0-4): 3.58
+SKS semester depan (1-24): 24
+Butuh IPS minimal 3.86 (semester depan, 24 SKS), minimal harus A
+Contoh kombinasi nilai yang cukup:
+  - 18 SKS A + 6 SKS AB
+  - 21 SKS A + 3 SKS B
+  - 22 SKS A + 2 SKS BC
+
+
+- Menu 'Target sampai lulus':
+
+Target IPK (0-4): 3.8
+Total SKS untuk lulus (1-200) [144]: 150
+Butuh rata-rata IPS minimal 3.88 dari sisa 136 SKS sampai lulus.
+Contoh kombinasi nilai yang cukup:
+  - 101 SKS A + 35 SKS AB
+  - 119 SKS A + 17 SKS B
+  - 125 SKS A + 11 SKS BC
 
 **Input salah**
 
 - Target di luar 0–4 → "Harus antara 0 dan 4".
 - Target bukan angka → "Harus berupa angka, contoh: 3.50".
 - SKS bukan angka bulat → "Harus berupa angka bulat".
-- SKS di luar 1–30 → "Harus antara 1 dan 30".
+- SKS di luar 1–24 → "Harus antara 1 dan 24".
 - Jumlah semester bukan angka bulat → "Harus berupa angka bulat".
-- Jumlah semester di luar 1–14 → "Harus antara 1 dan 14".
 - Target dengan koma (`3,6`) → diterima sebagai 3.6.
 - Hasil di atas 4 (misalnya target 3.9, 20 SKS, 1 semester) → "Target tidak bisa dicapai: butuh IPS 4.29, padahal maksimal 4.00."
 - Hasil 0 atau kurang → "Target sudah pasti tercapai, berapa pun nilai yang didapat nanti."
 - Enter kosong pada target atau SKS → "Dibatalkan, kembali ke menu."
 - Belum ada data → "Belum ada mata kuliah. Tambahkan dulu lewat menu 1."
+- Enter kosong pada total SKS kelulusan → menggunakan nilai bawaan 144 SKS.
 
 ### UC-07: Mengubah Mata Kuliah (R8, R7)
 

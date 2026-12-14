@@ -11,7 +11,7 @@ Dokumen ini berisi delapan *functional requirements* (apa yang dilakukan aplikas
 | R3 | User bisa menghapus mata kuliah berdasarkan nomornya. | 1 |
 | R4 | User bisa melihat IPS untuk satu semester. | 2 |
 | R5 | User bisa melihat IPK dari semua semester. | 2 |
-| R6 | User bisa melihat IPS minimal yang dibutuhkan untuk mencapai target IPK. | 2 |
+| R6 | User bisa melihat IPS minimal yang dibutuhkan untuk mencapai target IPK serta kombinasi nilai yang memungkinkan. | 2 |
 | R7 | Data disimpan ke `nilai.json` dan dimuat lagi saat aplikasi dibuka. | 1 |
 | R8 | User bisa mengubah semester, nama, SKS, atau nilai mata kuliah berdasarkan nomornya. | 2 |
 
