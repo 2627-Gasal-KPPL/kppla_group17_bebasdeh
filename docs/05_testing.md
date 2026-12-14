@@ -193,8 +193,8 @@ Pengujian ulang dilakukan setelah perubahan desain dan implementasi fitur UC-06 
 | T50 | Menambahkan pengujian nilai default total SKS kelulusan | `7 → 2 → 3.6 → (Enter)` | Total SKS kelulusan menggunakan nilai bawaan 144. Butuh rata-rata IPS minimal 3.63 dari sisa 127 SKS sampai lulus. | Total SKS kelulusan menggunakan nilai bawaan 144. Butuh rata-rata IPS minimal 3.63 dari sisa 127 SKS sampai lulus. | <img width="970" height="524" alt="image" src="https://github.com/user-attachments/assets/728bd73a-7781-4ee1-8c04-646d2d49db85" /> |
 				
 Ringkasan
-* Jumlah test case: ...
+* Jumlah test case: 50
 * Run 1: ... pass, ... fail.
-* Run 2: ...
+* Run 2: all pass 
 * T41 (NF3, menjalankan app di laptop lain hanya dengan mengikuti README) dijalankan pada tahap akhir: ...
 
