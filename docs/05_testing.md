@@ -82,3 +82,88 @@ Silakan coba lagi. Kalau terus terjadi, kirim kode E20261212-143750 ke 502525107
 
 Catatan Masukkan:
 Seharusnya ketika user ingin memasukkan/mengedit matkul yang sebelumnya sudah ada, yang masuk ke nilai_rusak.json hanya matkul bersangkutan, bukan seluruh data yang ada (perbaikan di design dan use case, baru terpikirkan sekarang).
+
+Catatan diterima. (13 Desember 2026 dengan persetujuan Gadhiza. Perubahan tertampil di bawah)
+
+
+## Perubahan Desain Hasil Testing
+
+Pada T47, satu data rusak (SKS 9) membuat seluruh data tidak dimuat. Kode sudah sesuai aturan yang disepakati di use case 3.4, jadi ini **bukan bug**, tetapi aturan yang kurang ramah bagi pengguna. Dari catatan di atas, aturan diubah pada 14 Desember 2026. T47 dan T48 pada Run 1 Pass terhadap aturan lama, dan dijalankan ulang di Run 2 dengan expected baru.
+
+| Hal | Sebelum | Sesudah |
+| --- | ------- | ------- |
+| Satu data tidak valid (misalnya SKS 9) | Seluruh file dibuang, app mulai kosong | Hanya data itu yang dilewati, data lain tetap dimuat |
+| Id kembar | Seluruh file dibuang | Data pertama dipakai, data kedua dianggap rusak |
+| Pesan | "Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong." | "Peringatan: N data tersimpan tidak bisa dibaca dan dilewati." |
+| Isi `nilai_rusak.json` | Seluruh isi file lama | Hanya data yang dilewati |
+| Pesan cadangan | "Data lama yang rusak sudah dicadangkan." | "Data yang rusak sudah dicadangkan." |
+| File tidak bisa dibaca sama sekali (bukan JSON/list) | Mulai kosong, seluruh file dicadangkan | Tidak berubah |
+
+Bagian yang diubah: `keadaan`, `muat_data`, dan `simpan_data` di `src/ipkalc.py`; use case 3.4; design 4.2.
+
+## Sprint 1 — Test Cases (Run 2, setelah perubahan desain)
+
+Penguji: Deborah
+
+Sebelum tiap tes: kembalikan `src/nilai.json` ke data awal dan hapus semua `src/nilai_rusak*.json`.
+
+| ID | Req | UC | Input | Expected | Actual | Result |
+| -- | --- | -- | ----- | -------- | ------ | ------ |
+| T39 (ulang) | R7, NF1 | — | Isi `src/nilai.json` dengan `{rusak`, buka app | Peringatan: data tersimpan tidak bisa dibaca. Aplikasi dimulai dengan data kosong. Isi file tidak berubah | | |
+| T47 (ulang) | R7 | — | Ubah SKS Kalkulus 1 di `src/nilai.json` menjadi `9`, buka app, lalu `2 → (Enter)` | Peringatan: 1 data tersimpan tidak bisa dibaca dan dilewati. Tabel 4 matkul, Total: 4 matkul, 14 SKS | | |
+| T48 (ulang) | R7 | — | Lanjutan T47: `1 → 1 → Kimia Dasar → 2 → B` | Data yang rusak sudah dicadangkan. Matkul 3 ditambahkan: Kimia Dasar (semester 1, 2 SKS, B). `nilai.json` berisi 5 matkul, `nilai_rusak.json` hanya berisi Kalkulus 1 | | |
+| T49 (ulang) | R7, NF1 | — | `chmod a-w src`, buka app, `1 → 3 → Kimia Dasar → 2 → B`. Setelah selesai `chmod u+w src` | Gagal menyimpan data. Perubahan tidak disimpan, silakan coba lagi. | | |
+| T50 | R7 | — | Tambahkan data ke-6 di `nilai.json` dengan id `2` (misalnya Basis Data, semester 2, 2 SKS, B), buka app, `2 → (Enter)` | Peringatan: 1 data tersimpan tidak bisa dibaca dan dilewati. Total: 5 matkul, 17 SKS (data id 2 yang pertama dipakai) | | |
+| T51 | R7 | — | Tambahkan elemen `"sampah"` ke dalam list di `nilai.json`, buka app, `2 → (Enter)` | Peringatan: 1 data tersimpan tidak bisa dibaca dan dilewati. Total: 5 matkul, 17 SKS | | |
+| T52 | R7 | — | Lanjutan T48: `1 → 3 → Basis Data → 2 → AB` | Matkul 6 ditambahkan: Basis Data (semester 3, 2 SKS, AB). Tidak ada pesan cadangan lagi. `nilai_rusak.json` tetap hanya berisi Kalkulus 1 dan tidak ada file `nilai_rusak_*.json` baru | | |
+| T53 | R7 | — | Seperti T47, lalu langsung `0` tanpa menambah apa pun | Keluar. Data sudah tersimpan. `nilai_rusak.json` tidak dibuat dan `nilai.json` tidak berubah (SKS Kalkulus 1 masih 9) | | |
+
+## Sprint 2 — Test Cases (Run 1)
+
+**Penguji:** Deborah menguji fitur Gadhiza (ubah, IPS), Gadhiza menguji fitur Deborah (IPK, target).
+
+**Tanggal:** ...
+
+| ID | Req | UC | Input | Expected | Actual | Result |
+|:---|:---|:---|:---|:---|:---|:---|
+| T14 | R8 | UC-07 | `3 → 5 → (Enter) → (Enter) → (Enter) → B → y` | Perubahan: Nilai BC → B, lalu Matkul 5 diubah: Aljabar Linear (semester 2, 3 SKS, B). | | |
+| T15 | R8 | UC-07 | `3 → 99` | Matkul nomor 99 tidak ditemukan, ditanya lagi. | | |
+| T16 | R8 | UC-07 | `3 → 1 →` lalu `(Enter)` empat kali | Tidak ada perubahan. | | |
+| T17 | R8 | UC-07 | `3 → 5 → 1 → Kalkulus 1 → (Enter) → (Enter)` | Gagal: Kalkulus 1 sudah ada di semester 1. Tidak ada yang diubah. | | |
+| T18 | R8 | UC-07 | `3 → 5 → (Enter) → (Enter) → 9` | Harus antara 1 dan 6, ditanya lagi. | | |
+| T19 | R8 | UC-07 | `3 → 5 → (Enter) → (Enter) → (Enter) → B → n` | Batal mengubah. Data tetap. | | |
+| T20 | R8 | UC-07 | `3` saat data kosong | Belum ada mata kuliah. Tambahkan dulu lewat menu 1. | | |
+| T26 | R4, NF4 | UC-04 | `5 → 1` | IPS semester 1: 3.50 (10 SKS). | | |
+| T27 | R4, NF4 | UC-04 | `5 → 2` | IPS semester 2: 3.36 (7 SKS). | | |
+| T28 | R4 | UC-04 | `5 → 5` | Tidak ada data di semester 5. | | |
+| T29 | R5 | UC-05 | `6` saat data kosong | Belum ada mata kuliah. Tambahkan dulu lewat menu 1. | | |
+| T30 | R5, NF4 | UC-05 | `6` | IPK: 3.44 (17 SKS dari 2 semester). | | |
+| T31 | R6, NF4 | UC-06 | `7 → 1 → 3.6 → 20` | Butuh IPS minimal 3.74 (semester depan, 20 SKS), minimal harus A. | | |
+| T32 | R6 | UC-06 | `7 → 1 → 3.9 → 20` | Target tidak bisa dicapai: butuh IPS 4.29, padahal maksimal 4.00. | | |
+| T33 | R6 | UC-06 | `7 → 2 → 3.9 → 97` | Butuh rata-rata IPS minimal 4.00 dari sisa 80 SKS sampai lulus. | | |
+| T34 | R6 | UC-06 | `7 → 1 → 5` | Harus antara 0 dan 4, ditanya lagi. | | |
+| T35 | R6 | UC-06 | `7` saat data kosong | Belum ada mata kuliah. Tambahkan dulu lewat menu 1. | | |
+| T36 | R6 | UC-06 | `7 → 1 → 3,6 → 20` | Diterima sebagai 3.6, hasil sama dengan T31. | | |
+| T40 | NF2 | — | `1 → 3 → Kimia → 2 → C`, lalu Ctrl+C. Buka aplikasi lagi, pilih `6`. | IPK: 3.29 (19 SKS dari 3 semester). | | |
+| T50 | R6 | UC-06 | `7 → 2 → 3.6 → (Enter)` | Total SKS kelulusan menggunakan nilai bawaan 144. Butuh rata-rata IPS minimal 3.63 dari sisa 127 SKS sampai lulus. | | |
+
+
+## Sprint 2 — Run 2 (Setelah Perubahan)
+
+Pengujian ulang dilakukan setelah perubahan desain dan implementasi fitur UC-06 (Simulasi Target IPK).
+
+| ID  | Perubahan yang Dilakukan | Input | Expected | Actual | Result |
+|-----|--------------------------|-------|----------|--------|--------|
+| T31 | Menambahkan pilihan mode target semester depan | `7 → 1 → 3.6 → 20` | Butuh IPS minimal 3.74 (semester depan, 20 SKS), minimal harus A | | |
+| T32 | Menambahkan pilihan mode target semester depan | `7 → 1 → 3.9 → 20` | Target tidak bisa dicapai: butuh IPS 4.29, padahal maksimal 4.00. | | |
+| T33 | Mengubah input jumlah semester menjadi total SKS kelulusan | `7 → 2 → 3.9 → 97` | Butuh rata-rata IPS minimal 4.00 dari sisa 80 SKS sampai lulus. | | |
+| T34 | Menyesuaikan alur input validasi target dengan pilihan mode | `7 → 1 → 5` | Harus antara 0 dan 4, ditanya lagi. | | |
+| T36 | Menyesuaikan alur input target desimal dengan pilihan mode | `7 → 1 → 3,6 → 20` | Diterima sebagai 3.6, hasil sama dengan T31. | | |
+| T50 | Menambahkan pengujian nilai default total SKS kelulusan | `7 → 2 → 3.6 → (Enter)` | Total SKS kelulusan menggunakan nilai bawaan 144. Butuh rata-rata IPS minimal 3.63 dari sisa 127 SKS sampai lulus. | | |
+				
+Ringkasan
+* Jumlah test case: ...
+* Run 1: ... pass, ... fail.
+* Run 2: ...
+* T41 (NF3, menjalankan app di laptop lain hanya dengan mengikuti README) dijalankan pada tahap akhir: ...
+
