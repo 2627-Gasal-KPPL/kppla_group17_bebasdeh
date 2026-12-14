@@ -39,17 +39,18 @@ Pesan yang ditulis di antara tanda kutip merupakan pesan yang direncanakan untuk
 - **Nilai huruf:** A, AB, B, BC, C, D, E (skala ITS). Huruf kecil diterima dan disimpan sebagai huruf besar.
 - **Nama mata kuliah:** tidak boleh sama dengan mata kuliah lain di semester yang sama. Perbandingan tidak membedakan huruf besar/kecil dan mengabaikan spasi berlebih. Contohnya, "kalkulus 1" dianggap sama dengan "Kalkulus 1". Nama yang sama di semester berbeda tetap diterima.
 
-### 3.2 Arti Enter Kosong
+#### 3.2 Arti Enter Kosong
 
 | Pertanyaan | Enter kosong berarti |
 |---|---|
 | Pilih menu | Bukan pilihan: "Pilihan tidak ada. Ketik angka 0-7." |
-| Semua isian di UC-01 dan UC-04; target IPK dan SKS per semester di UC-06 | Batal: "Dibatalkan, kembali ke menu." |
-| Semester di UC-02 | Tampilkan semua semester |
-| Jumlah semester di UC-06 | 1 semester |
+| Semua isian di UC-01 dan UC-04 | Batal: "Dibatalkan, kembali ke menu." |
+| Pilihan mode, target IPK, dan SKS semester depan di UC-06 | Batal: "Dibatalkan, kembali ke menu." |
+| Total SKS kelulusan di UC-06 | Menggunakan nilai default 144 SKS. |
+| Semester di UC-02 | Tampilkan semua semester. |
 | Nomor mata kuliah di UC-03 dan UC-07 | Batal: "Dibatalkan, kembali ke menu." |
-| Semester, nama, SKS, dan nilai baru di UC-07 | Isi lama dipakai (tidak diubah) |
-| Konfirmasi y/n di UC-03 dan UC-07 | Batal, data tetap |
+| Semester, nama, SKS, dan nilai baru di UC-07 | Isi lama dipakai (tidak diubah). |
+| Konfirmasi y/n di UC-03 dan UC-07 | Dianggap sebagai n, sehingga penghapusan atau perubahan dibatalkan dan data tetap. |
 
 ### 3.3 Data Kosong
 
@@ -222,50 +223,79 @@ Jika hanya satu semester yang ditampilkan, kolom No tetap memakai nomor dari tab
 | Aktor | Mahasiswa |
 | Requirement | R6, NF4 |
 | Menu | 7 |
-| Precondition | Menu utama ditampilkan. |
-| Postcondition | Hasil simulasi ditampilkan. Data tidak berubah. |
+| Precondition | Menu utama ditampilkan dan minimal satu mata kuliah sudah tersedia. |
+| Postcondition | Hasil simulasi target IPK ditampilkan. Data mata kuliah tidak berubah. |
 
 **Langkah**
 
 1. Mahasiswa memilih menu `7`.
-2. Aplikasi menampilkan IPK sekarang.
-3. Aplikasi menanyakan pilihan menu menghitung target IPK, 'Target semester depan' atau 'Target sampai lulus'
-4. Untuk menu 'Target semester depan', pengguna memasukkan target ipk pada semester depan serta SKS yang akan diambil di semester depan. Sedangkan untuk menu 'Target sampai lulus', pengguna memasukkan target ipk hingga lulus serta total SKS yang ditempuh (atau akan ditempuh) selama masa perkuliahan.
-4. Aplikasi menampilkan IPS minimal yang dibulatkan ke atas ke 2 desimal. Aplikasi juga menampilkan kombinasi huruf minimal yang harus didapat untuk mencapai IPK. Contohnya:
-- Menu 'Target semester depan':
+2. Aplikasi menampilkan IPK sekarang dan total SKS yang sudah ditempuh.
+3. Aplikasi menampilkan dua pilihan mode simulasi:
+   - Target semester depan.
+   - Target sampai lulus.
+4. Mahasiswa memilih salah satu mode dan memasukkan target IPK yang ingin dicapai.
+5. Berdasarkan mode yang dipilih:
+   - **Target semester depan:** mahasiswa memasukkan jumlah SKS yang akan diambil pada semester berikutnya (1–24 SKS).
+   - **Target sampai lulus:** mahasiswa memasukkan total SKS yang direncanakan untuk menyelesaikan perkuliahan (1–200 SKS). Jika Enter kosong, aplikasi menggunakan nilai default 144 SKS.
+6. Aplikasi menghitung IPS minimum yang dibutuhkan untuk mencapai target IPK.
+7. Aplikasi menampilkan hasil simulasi yang dibulatkan ke atas menjadi dua angka desimal. Aplikasi juga menampilkan contoh kombinasi nilai yang cukup untuk mencapai target.
+   - Pada mode target semester depan, aplikasi menampilkan huruf minimal yang harus diperoleh.
+   - Pada mode target sampai lulus, aplikasi menampilkan rata-rata IPS minimal dari seluruh sisa SKS.
 
+**Contoh hasil simulasi**
+
+Data awal yang digunakan:
+
+- Total SKS: 17
+- Total poin: 58.5
+- IPK saat ini: 3.44
+
+**1. Target Semester Depan**
+
+```text
+Pilih (1/2): 1
 Target IPK (0-4): 3.58
 SKS semester depan (1-24): 24
-Butuh IPS minimal 3.86 (semester depan, 24 SKS), minimal harus A
+
+Butuh IPS minimal 3.68 (semester depan, 24 SKS), minimal harus A
 Contoh kombinasi nilai yang cukup:
-  - 18 SKS A + 6 SKS AB
-  - 21 SKS A + 3 SKS B
-  - 22 SKS A + 2 SKS BC
+  - 9 SKS A + 15 SKS AB
+  - 17 SKS A + 7 SKS B
+  - 19 SKS A + 5 SKS BC
+```
 
+**2. Target Sampai Lulus**
 
-- Menu 'Target sampai lulus':
-
+```text
+Pilih (1/2): 2
 Target IPK (0-4): 3.8
 Total SKS untuk lulus (1-200) [144]: 150
-Butuh rata-rata IPS minimal 3.88 dari sisa 136 SKS sampai lulus.
+
+Butuh rata-rata IPS minimal 3.85 dari sisa 133 SKS sampai lulus.
 Contoh kombinasi nilai yang cukup:
-  - 101 SKS A + 35 SKS AB
-  - 119 SKS A + 17 SKS B
-  - 125 SKS A + 11 SKS BC
+  - 92 SKS A + 41 SKS AB
+  - 113 SKS A + 20 SKS B
+  - 120 SKS A + 13 SKS BC
+```
 
-**Input salah**
+**Input salah dan kondisi khusus**
 
-- Target di luar 0–4 → "Harus antara 0 dan 4".
+- Pilihan mode bukan angka bulat → "Harus berupa angka bulat".
+- Pilihan mode di luar 1–2 → "Harus antara 1 dan 2".
 - Target bukan angka → "Harus berupa angka, contoh: 3.50".
-- SKS bukan angka bulat → "Harus berupa angka bulat".
-- SKS di luar 1–24 → "Harus antara 1 dan 24".
-- Jumlah semester bukan angka bulat → "Harus berupa angka bulat".
-- Target dengan koma (`3,6`) → diterima sebagai 3.6.
-- Hasil di atas 4 (misalnya target 3.9, 20 SKS, 1 semester) → "Target tidak bisa dicapai: butuh IPS 4.29, padahal maksimal 4.00."
-- Hasil 0 atau kurang → "Target sudah pasti tercapai, berapa pun nilai yang didapat nanti."
-- Enter kosong pada target atau SKS → "Dibatalkan, kembali ke menu."
+- Target di luar 0–4 → "Harus antara 0 dan 4".
+- Target menggunakan koma (`3,6`) → diterima sebagai 3.6.
+- SKS semester depan bukan angka bulat → "Harus berupa angka bulat".
+- SKS semester depan di luar 1–24 → "Harus antara 1 dan 24".
+- Total SKS kelulusan bukan angka bulat → "Harus berupa angka bulat".
+- Total SKS kelulusan di luar 1–200 → "Harus antara 1 dan 200".
+- Total SKS kelulusan tidak lebih besar dari SKS yang sudah ditempuh → aplikasi menampilkan "SKS kamu (17) sudah mencapai total SKS lulus (17)." dengan angka yang menyesuaikan kondisi sebenarnya.
+- Hasil IPS minimum lebih dari 4 → aplikasi menampilkan pesan "Target tidak bisa dicapai" beserta IPS yang dibutuhkan dan IPK tertinggi yang masih mungkin dicapai.
+- Contoh target 3.9 dengan 20 SKS semester depan → "Target tidak bisa dicapai: butuh IPS 4.29, padahal maksimal 4.00." IPK tertinggi yang bisa dicapai adalah 3.74 jika seluruh nilai A.
+- Hasil IPS minimum 0 atau kurang → "Target sudah pasti tercapai, berapa pun nilai yang didapat nanti."
+- Enter kosong pada pilihan mode, target IPK, atau SKS semester depan → "Dibatalkan, kembali ke menu."
+- Enter kosong pada total SKS kelulusan → menggunakan nilai default 144 SKS.
 - Belum ada data → "Belum ada mata kuliah. Tambahkan dulu lewat menu 1."
-- Enter kosong pada total SKS kelulusan → menggunakan nilai bawaan 144 SKS.
 
 ### UC-07: Mengubah Mata Kuliah (R8, R7)
 
